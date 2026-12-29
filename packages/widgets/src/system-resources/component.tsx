@@ -25,7 +25,7 @@ import { SystemResourceMemoryChart } from "./chart/memory-chart";
 import { NetworkTrafficChart } from "./chart/network-traffic";
 import { SystemResourceUptimeCard } from "./chart/uptime-card";
 
-const REFRESH_INTERVAL_SECONDS = 2;
+const REFRESH_INTERVAL_SECONDS = 1;
 const COMPACT_WINDOW_MS = 5 * 60_000;
 const ADVANCED_WINDOW_MS = 10 * 60_000;
 // Enough for the longer window at the fastest refresh interval of one second.

@@ -87,7 +87,8 @@ export const healthMonitoringRouter = createTRPCRouter({
         async (integration) => {
           const { data, timestamp, sampleOrder, sampleOrigin, localFallback } = await systemInfoRequestHandler
             .handler(integration, {})
-            .getDataAsync({ maxAgeMs: input.refreshInterval * 1000, maxLocalAgeMs: includeSampleOrder ? 0 : undefined })
+            // Less than the interval: the next poll can come a few milliseconds early and must not get this reading again.
+            .getDataAsync({ maxAgeMs: input.refreshInterval * 800, maxLocalAgeMs: includeSampleOrder ? 0 : undefined })
             .catch((error: unknown) => {
               if (!includeSampleOrder) throw error;
               if (error instanceof RequestHandlerOverloadedError) {

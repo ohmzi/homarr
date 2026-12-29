@@ -44,8 +44,11 @@ vi.hoisted(() => {
   process.env.SKIP_ENV_VALIDATION = "true";
 });
 
+const requestedMaxAges = vi.hoisted((): (number | undefined)[] => []);
+
 const createHandler = <T>(integration: { name: string }, data: T) => ({
-  getDataAsync: async () => {
+  getDataAsync: async (options?: { maxAgeMs?: number }) => {
+    requestedMaxAges.push(options?.maxAgeMs);
     if (integration.name === "Offline") {
       throw new Error(
         "GET http://admin:password@internal.example/private/path?token=secret returned\nprivate response body",
@@ -555,6 +558,17 @@ describe("partial integration failures", () => {
       ]),
     );
     expect(JSON.stringify(results)).not.toContain("secret");
+  });
+
+  test("system health never reuses the reading of the previous poll", async () => {
+    const health = await setupAsync("dashDot");
+    requestedMaxAges.length = 0;
+    await healthMonitoringRouter
+      .createCaller({ db: health.db, deviceType: undefined, session: health.session })
+      .getSystemHealthStatus({ integrationIds: health.integrationIds, refreshInterval: 1 });
+
+    // The next poll comes about a second after this reading, sometimes a few milliseconds early.
+    expect(requestedMaxAges).toEqual([800, 800]);
   });
 
   test("network controllers retain source ownership for partial failures", async () => {

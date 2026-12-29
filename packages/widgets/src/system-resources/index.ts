@@ -32,7 +32,7 @@ export const { definition, componentLoader } = createWidgetDefinition("systemRes
   ...getWidgetIntegrationConfig("systemResources"),
   createOptions() {
     return optionsBuilder.from((factory) => ({
-      ...createWidgetRefreshIntervalOptions(2),
+      ...createWidgetRefreshIntervalOptions(1),
       hasShadow: factory.switch({ defaultValue: true }),
       showUptime: factory.switch({ defaultValue: true }),
       resourceLayout: factory.select({
