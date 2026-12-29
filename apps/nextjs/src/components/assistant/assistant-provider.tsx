@@ -207,12 +207,13 @@ const AssistantPreferencesProvider = ({ children, active }: PropsWithChildren<{ 
           }),
     };
   }, []);
-  const getRequestHeaders = useCallback((): Record<string, string> => {
+  const getRequestHeaders = useCallbackRef(async (signal?: AbortSignal): Promise<Record<string, string>> => {
     if (data?.provider !== "homarr") return {};
-    const token = workshopClient.authToken;
-    return token ? { [assistantHomarrProviderTokenHeader]: token } : {};
-  }, [data?.provider, workshopClient]);
-  const refreshQuota = useCallback(async () => {
+    const token = await workshopClient.getFreshAuthToken(signal);
+    if (!token) throw new Error(t("providerQuota.signInRequired"));
+    return { [assistantHomarrProviderTokenHeader]: token };
+  });
+  const refreshQuota = useCallbackRef(async () => {
     if (!active) return;
     quotaRequestRef.current?.abort();
     if (data?.provider !== "homarr" || !workshopClient.authToken) {
@@ -239,7 +240,7 @@ const AssistantPreferencesProvider = ({ children, active }: PropsWithChildren<{ 
         setQuotaLoading(false);
       }
     }
-  }, [active, data?.provider, t, workshopClient]);
+  });
   const signInToProvider = useCallback(async () => {
     setQuotaLoading(true);
     setQuotaError(null);
@@ -305,10 +306,11 @@ const AssistantPreferencesProvider = ({ children, active }: PropsWithChildren<{ 
     [],
   );
 
+  const providerUserId = providerUser?.id;
   useEffect(() => {
-    if (!active || !providerAuthReady || data?.provider !== "homarr" || !providerUser) return;
+    if (!active || !providerAuthReady || data?.provider !== "homarr" || !providerUserId) return;
     void refreshQuota();
-  }, [active, data?.provider, providerAuthReady, providerUser, refreshQuota]);
+  }, [active, data?.provider, providerAuthReady, providerUserId, refreshQuota]);
 
   useEffect(() => {
     if (!active || data?.provider !== "homarr" || !providerUser || !quota) return;
@@ -542,9 +544,10 @@ const AssistantThreadRuntime = () => {
       new AssistantChatTransport({
         api: "/api/assistant/chat",
         body: getRequestBody,
-        fetch: (input, init) => {
+        fetch: async (input, init) => {
           const headers = new Headers(init?.headers);
-          for (const [name, value] of Object.entries(getRequestHeaders())) headers.set(name, value);
+          for (const [name, value] of Object.entries(await getRequestHeaders(init?.signal ?? undefined)))
+            headers.set(name, value);
           return globalThis.fetch(input, { ...init, headers, body: prepareAssistantRequestBody(init?.body) });
         },
       }),
@@ -600,7 +603,12 @@ const AssistantThreadRuntime = () => {
       autoClose: 10_000,
     });
   }, [refreshQuota, t]);
-  const onFinish = useCallback(() => void refreshQuota(), [refreshQuota]);
+  const onFinish = useCallback(
+    ({ isError }: { isError: boolean }) => {
+      if (!isError) void refreshQuota();
+    },
+    [refreshQuota],
+  );
 
   const chat = useChat<AssistantUIMessage>({
     id: localThreadId,

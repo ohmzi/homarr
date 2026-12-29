@@ -100,7 +100,7 @@ const getHostBootTimeAsync = async () => {
   try {
     const client = await createIntegrationAsync({ ...toIntegrationInput(integration), kind: "glances" });
     const { uptime } = await client.getSystemInfoAsync();
-    return new Date(Date.now() - uptime * 1000);
+    return uptime === null ? null : new Date(Date.now() - uptime * 1000);
   } catch (cause) {
     logger.error(new ErrorWithMetadata("Failed to read host uptime from Glances", { url: integration.url }, { cause }));
     return null;

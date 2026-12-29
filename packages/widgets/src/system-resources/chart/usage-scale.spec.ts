@@ -1,12 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  buildCeilingUsageScale,
-  buildUsageGradientStops,
-  networkCeilings,
-  plotAreaFor,
-  valueToOffset,
-} from "./usage-scale";
+import { buildCeilingUsageScale, buildUsageGradientStops, networkCeilings, valueToOffset } from "./usage-scale";
 
 const colors = { ok: "#12b886", caution: "#fd7e14", critical: "#fa5252" };
 
@@ -73,16 +67,6 @@ describe("buildUsageGradientStops", () => {
 
     expect(bytes[1]?.offset).toBeCloseTo(0.1);
     expect(bytes[3]?.offset).toBeCloseTo(0.3);
-  });
-});
-
-describe("plotAreaFor", () => {
-  it("insets the element box by the chart's own margin", () => {
-    expect(plotAreaFor(60)).toEqual({ y1: 5, y2: 55 });
-  });
-
-  it("never inverts on a chart too short to inset", () => {
-    expect(plotAreaFor(8).y2).toBeGreaterThan(plotAreaFor(8).y1);
   });
 });
 

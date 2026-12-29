@@ -11,6 +11,8 @@ export const containerStates = ["created", "running", "paused", "restarting", "e
 
 export type ContainerState = (typeof containerStates)[number];
 
+export type ContainerHealth = "none" | "starting" | "healthy" | "unhealthy";
+
 export interface DockerContainerTarget {
   endpointId: string;
   id: string;
@@ -28,4 +30,5 @@ export interface DockerEndpointStatus {
 }
 
 export * from "./labels";
+export * from "./icon-match";
 export * from "./discovery";

@@ -32,7 +32,7 @@ import {
 } from "@homarr/api/query-cache";
 import { createHeadersCallbackForSource, getTrpcUrl } from "@homarr/api/shared";
 import { useSession } from "@homarr/auth/client";
-import { env } from "@homarr/common/env";
+import { env } from "@homarr/common/env-client";
 import { showWarningNotification } from "@homarr/notifications";
 import { DemoReadOnlyProvider } from "@homarr/widgets/demo-read-only";
 import { widgetQueryRefetchIntervals } from "@homarr/widgets/refetch-intervals";
@@ -61,7 +61,7 @@ const constructWebsocketUrl = () => {
   }
 
   if (env.NODE_ENV === "development") {
-    return fallback;
+    return `${getWebSocketProtocol()}://${window.location.hostname}:3001/websockets`;
   }
 
   return `${getWebSocketProtocol()}://${window.location.hostname}:${window.location.port}/websockets`;
@@ -186,13 +186,21 @@ const ScopedTRPCReactProvider = ({ children, demoReadOnly }: PropsWithChildren<{
   const trpcClient = useMemo(() => {
     return clientApi.createClient({
       links: [
-        loggerLink({
-          enabled: (opts) => opts.direction === "down" && opts.result instanceof Error,
-        }),
+        (runtime) => {
+          const log = loggerLink<AppRouter>({
+            enabled: (opts) => opts.direction === "down" && opts.result instanceof Error,
+          })(runtime);
+          return (options) => {
+            if (options.op.path === "widget.smartHome.executeProtectedAction") return options.next(options.op);
+            return log(options);
+          };
+        },
         splitLink({
           condition: ({ type }) => type === "subscription",
           true: splitLink({
-            condition: ({ path }) => path === "widget.beszel.subscribeSystemStats",
+            // Served by the Next.js server itself: camera sessions run where the integrations' connections live.
+            condition: ({ path }) =>
+              path === "widget.beszel.subscribeSystemStats" || path === "widget.smartHome.cameraWebRtc",
             true: httpSubscriptionLink({
               url: getTrpcUrl(),
               transformer: superjson,
@@ -204,24 +212,55 @@ const ScopedTRPCReactProvider = ({ children, demoReadOnly }: PropsWithChildren<{
             }),
           }),
           false: splitLink({
-            condition: ({ input }) => isNonJsonSerializable(input),
+            condition: ({ path }) => path === "customWidget.optionRequest",
             true: httpLink({
-              transformer: {
-                serialize(object: unknown) {
-                  return object;
-                },
-                deserialize(data: SuperJSONResult) {
-                  return superjson.deserialize<unknown>(data);
-                },
-              },
-              url: getTrpcUrl(),
-              headers: createHeadersCallbackForSource("nextjs-react (form-data)"),
-            }),
-            false: httpBatchStreamLink({
               transformer: superjson,
               url: getTrpcUrl(),
-              maxURLLength: 2083,
               headers: createHeadersCallbackForSource("nextjs-react (json)"),
+              methodOverride: "POST",
+            }),
+            false: splitLink({
+              condition: ({ input }) => isNonJsonSerializable(input),
+              true: httpLink({
+                transformer: {
+                  serialize(object: unknown) {
+                    return object;
+                  },
+                  deserialize(data: SuperJSONResult) {
+                    return superjson.deserialize<unknown>(data);
+                  },
+                },
+                url: getTrpcUrl(),
+                headers: createHeadersCallbackForSource("nextjs-react (form-data)"),
+              }),
+              false: splitLink({
+                // One fleet query can exceed the URL limit before tRPC has a chance to split a batch.
+                condition: ({ path, input }) => {
+                  if (path === "widget.releases.getLatest") return true;
+                  if (path === "integration.byIds") return Array.isArray(input) && input.length > 1;
+                  if (path !== "widget.healthMonitoring.getSystemHealthStatus") return false;
+                  return (
+                    typeof input === "object" &&
+                    input !== null &&
+                    "integrationIds" in input &&
+                    Array.isArray(input.integrationIds) &&
+                    input.integrationIds.length > 1
+                  );
+                },
+                true: httpBatchStreamLink({
+                  transformer: superjson,
+                  url: getTrpcUrl(),
+                  methodOverride: "POST",
+                  maxURLLength: 2083,
+                  headers: createHeadersCallbackForSource("nextjs-react (json)"),
+                }),
+                false: httpBatchStreamLink({
+                  transformer: superjson,
+                  url: getTrpcUrl(),
+                  maxURLLength: 2083,
+                  headers: createHeadersCallbackForSource("nextjs-react (json)"),
+                }),
+              }),
             }),
           }),
         }),

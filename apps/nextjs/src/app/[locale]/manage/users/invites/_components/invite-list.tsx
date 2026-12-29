@@ -14,7 +14,7 @@ import { clientApi } from "@homarr/api/client";
 import { invariantTechnicalLabels } from "@homarr/definitions";
 import { useI18n } from "@homarr/translation/client";
 import { InlineConfirmActionIcon } from "@homarr/ui";
-import { useTranslatedMantineReactTable } from "@homarr/ui/hooks";
+import { useTranslatedMantineReactTable } from "@homarr/ui/hooks/use-translated-mantine-react-table";
 
 import { ManagePageLayout } from "~/components/manage/manage-page-layout";
 import { InviteCreateButton } from "./invite-create-button";
@@ -109,7 +109,7 @@ export const InviteListComponent = ({ title, initialInvites }: InviteListCompone
   return (
     <ManagePageLayout title={title} primaryAction={<InviteCreateButton onClick={toggleCreate} />}>
       <Collapse expanded={isCreateOpen}>
-        <Card withBorder>
+        <Card>
           <InviteCreateForm key={formKey} onClose={closeCreate} />
         </Card>
       </Collapse>

@@ -1,10 +1,9 @@
-import { getImageMatchRank, normalizeImageName } from "@homarr/common";
 import { env } from "@homarr/common/env";
-import { icons } from "@homarr/db/schema";
-import { fetchFaviconUrlAsync } from "@homarr/icons";
+import { fetchFaviconUrlAsync, findIconsAsync } from "@homarr/icons";
 import { iconsDetectFaviconSchema, iconsFindSchema } from "@homarr/validation/icons";
 
 import { createTRPCRouter, permissionRequiredProcedure, publicProcedure } from "../trpc";
+import { getLocalIconAccess } from "./medias/local-icon-access";
 
 export const iconsRouter = createTRPCRouter({
   findIcons: publicProcedure
@@ -12,55 +11,17 @@ export const iconsRouter = createTRPCRouter({
       mcp: {
         enabled: true,
         description:
-          "Search for icons by name across all icon repositories. Returns matching icon names and exact image URLs; use those URLs directly for app icons and Markdown image previews. OPTIONAL: searchText (string to filter), limitPerGroup (number 1-500, default 12). Call with no arguments to browse all icons",
+          "Search for icons by name across external repositories and accessible local media. Returns matching icon names and exact image URLs; use those URLs directly for app icons and Markdown image previews. OPTIONAL: searchText (string to filter), limitPerGroup (number 1-500, default 12). Call with no arguments to browse available icons",
       },
     })
     .input(iconsFindSchema)
-    .query(async ({ ctx, input }) => {
-      const term = normalizeImageName(input.searchText ?? "");
-      const [repositories, countIcons] = await Promise.all([
-        ctx.db.query.iconRepositories.findMany({
-          orderBy: (table, { asc, sql }) => [sql`CASE WHEN ${table.slug} = 'local' THEN 0 ELSE 1 END`, asc(table.slug)],
-          with: {
-            icons: {
-              columns: { id: true, name: true, url: true },
-              orderBy: (table, { asc, sql }) => [
-                sql`CASE WHEN ${table.name} LIKE '%.svg' THEN 0 ELSE 1 END`,
-                asc(table.name),
-              ],
-              limit: term.length === 0 ? input.limitPerGroup : undefined,
-            },
-          },
-        }),
-        ctx.db.$count(icons),
-      ]);
-
-      const matchedRepositories = repositories.map((repository) => ({
-        ...repository,
-        icons: repository.icons
-          .flatMap((icon) => {
-            const rank = getImageMatchRank(term, icon.name || icon.url);
-            return rank === null ? [] : [{ icon, rank }];
-          })
-          .toSorted((a, b) =>
-            a.rank !== b.rank
-              ? a.rank - b.rank
-              : Number(b.icon.name.toLowerCase().endsWith(".svg")) -
-                  Number(a.icon.name.toLowerCase().endsWith(".svg")) || a.icon.name.localeCompare(b.icon.name),
-          )
-          .slice(0, input.limitPerGroup)
-          .map(({ icon }) => icon),
-      }));
-
-      return {
-        icons:
-          term.length === 0 ? repositories : matchedRepositories.filter((repository) => repository.icons.length > 0),
-        countIcons,
-      };
-    }),
+    .query(({ ctx, input }) =>
+      findIconsAsync(ctx.db, input.searchText ?? "", input.limitPerGroup, getLocalIconAccess(ctx.session?.user)),
+    ),
   detectFavicon: permissionRequiredProcedure
     .requiresPermission("app-create")
     .meta({
+      readOnly: false,
       mcp: {
         enabled: true,
         description:

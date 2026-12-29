@@ -2,6 +2,7 @@ import type { WidgetKind } from "../widget";
 
 export const widgetDocSlugs = {
   stats: "stats",
+  metricGraph: "metric-graph",
   clock: "clock",
   weather: "weather",
   airQuality: "air-quality",
@@ -16,6 +17,7 @@ export const widgetDocSlugs = {
   dnsHoleControls: "dns-hole-controls",
   "smartHome-entityState": "smart-home-entity-state",
   "smartHome-executeAutomation": "smart-home-execute-automation",
+  "smartHome-controls": null,
   stockPrice: "stock-price",
   mediaServer: "media-server",
   calendar: "calendar",

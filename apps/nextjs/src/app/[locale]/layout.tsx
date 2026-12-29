@@ -1,4 +1,7 @@
+import { getThemeCustomCss } from "~/theme/branding";
+import { pwaPageBackground, pwaViewportThemeColor } from "~/theme/pwa-chrome";
 import type { Metadata, Viewport } from "next";
+import { Geist, Geist_Mono, Inter } from "next/font/google";
 
 import "@gfazioli/mantine-onboarding-tour/styles.css";
 import "@homarr/notifications/styles.css";
@@ -10,6 +13,7 @@ import "mantine-datatable/styles.css";
 import "~/styles/color-scheme.scss";
 import "~/styles/ohmz-brand.scss";
 import "~/styles/scroll-area.scss";
+import "~/styles/safe-area.scss";
 
 import { notFound } from "next/navigation";
 import { ColorSchemeScript } from "@mantine/core";
@@ -32,12 +36,15 @@ import { getI18n } from "@homarr/translation/server";
 import { resolveHomarrUrlConfig } from "@homarr/workshop/schema";
 
 import { AssistantGate } from "~/components/assistant/assistant-gate";
+import { getBoardCanvasFittingScript } from "~/components/board/layout/board-canvas-fitting";
 import { CrowdinLiveTranslation } from "~/components/layout/crowdin-live-translation";
 import { env } from "~/env";
+import { ThemePreviewProvider } from "~/components/theme/theme-preview-context";
 
 import { SearchEngineOptimization } from "~/components/layout/search-engine-optimization";
 import { ServiceWorkerRegistration } from "~/components/layout/service-worker-registration";
 import { ViewportHint } from "~/components/layout/viewport-hint";
+import { WhatsNewAutoOpen } from "~/components/layout/whats-new-auto-open";
 import { getCurrentColorSchemeAsync } from "~/theme/color-scheme";
 import { DayJsLoader } from "./_client-providers/dayjs-loader";
 import { JotaiProvider } from "./_client-providers/jotai";
@@ -45,6 +52,13 @@ import { CustomMantineProvider } from "./_client-providers/mantine";
 import { AuthProvider } from "./_client-providers/session";
 import { TRPCReactProvider } from "./_client-providers/trpc";
 import { composeWrappers } from "./compose";
+
+const fontSans = Inter({
+  subsets: ["latin"],
+  variable: "--font-sans",
+});
+const fontGeist = Geist({ subsets: ["latin"], variable: "--font-geist", preload: false });
+const fontGeistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono", preload: false });
 
 const logger = createLogger({ module: "rootLayout" });
 
@@ -85,8 +99,12 @@ export const generateMetadata = async (): Promise<Metadata> => {
 };
 
 export const generateViewport = async (): Promise<Viewport> => {
-  const serverSettings = await getRscServerSettingsAsync();
+  const colorScheme = await getCurrentColorSchemeAsync();
+  // A fixed app scheme must win over the system preference, or the chrome would not match the page background.
+  const themeColor = colorScheme === "auto" ? [...pwaViewportThemeColor] : pwaPageBackground[colorScheme];
   return {
+    themeColor,
+    viewportFit: "cover",
     // Pin the scale so the dashboard behaves like an app rather than a document
     // on mobile. Android and installed PWAs honour this; iOS Safari deliberately
     // ignores both maximumScale and userScalable for pinch-zoom, so the companion
@@ -96,7 +114,6 @@ export const generateViewport = async (): Promise<Viewport> => {
     initialScale: 1,
     maximumScale: 1,
     userScalable: false,
-    themeColor: serverSettings.branding.primaryColor,
   };
 };
 
@@ -176,6 +193,7 @@ export default async function Layout(props: {
     (innerProps) => <TRPCReactProvider demoReadOnly={env.DEMO_MODE && env.DEMO_READ_ONLY} {...innerProps} />,
     (innerProps) => <DayJsLoader {...innerProps} />,
     (innerProps) => <NextIntlClientProvider {...innerProps} />,
+    (innerProps) => <ThemePreviewProvider {...innerProps} />,
     (innerProps) => (
       <CustomMantineProvider {...innerProps} defaultColorScheme={colorScheme} branding={serverSettings.branding} />
     ),
@@ -190,16 +208,20 @@ export default async function Layout(props: {
     <html
       lang={locale}
       dir={direction}
+      className={[fontSans.variable, fontGeist.variable, fontGeistMono.variable].join(" ")}
       style={{
-        // Brand canvases (--ohmz-canvas / --ohmz-l-canvas). These must match the
-        // Mantine body colour exactly, otherwise any page shorter than the
-        // viewport shows a hard seam where <html> takes over from <body>.
-        backgroundColor: colorScheme === "dark" ? "#1a1917" : colorScheme === "auto" ? undefined : "#faf9f7",
+        backgroundColor:
+          colorScheme === "dark"
+            ? pwaPageBackground.dark
+            : colorScheme === "auto"
+              ? undefined
+              : pwaPageBackground.light,
       }}
       suppressHydrationWarning
     >
       <head>
         <ColorSchemeScript defaultColorScheme={colorScheme} />
+        <script id="homarr-board-canvas-fitting" dangerouslySetInnerHTML={{ __html: getBoardCanvasFittingScript() }} />
         <meta name="homarr-website-url" content={publicUrls.homarrWebsiteUrl} />
         {session ? (
           <>
@@ -209,13 +231,14 @@ export default async function Layout(props: {
         ) : null}
         <SearchEngineOptimization />
         <CrowdinLiveTranslation locale={locale} />
-        <style data-homarr-global-custom-css>{serverSettings.branding.customCss}</style>
+        <style data-homarr-global-custom-css>{getThemeCustomCss(serverSettings.branding)}</style>
       </head>
       <body suppressHydrationWarning>
         <ViewportHint />
         <StackedProvider>
           <Notifications pauseResetOnHover="notification" />
           <ServiceWorkerRegistration />
+          <WhatsNewAutoOpen />
           {props.children}
         </StackedProvider>
       </body>

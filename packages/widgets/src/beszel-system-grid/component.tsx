@@ -38,7 +38,7 @@ import { IntegrationErrorIndicator } from "../common/integration-error-indicator
 import { getUsableWidgetQueryData } from "../common/query-state";
 import { BeszelSystemStatsModal } from "../beszel/_shared/system-stats-modal";
 import { DiskUsage } from "../beszel/_shared/disk-usage";
-import { isBeszelGridMetricVisible } from "./display";
+import { isBeszelGpuMetricApplicable, isBeszelGridMetricVisible } from "./display";
 
 interface SizeConfig {
   iconSize: number;
@@ -168,7 +168,7 @@ interface SystemCardProps {
   tCommon: ReturnType<typeof useI18n<"common">>;
   size: SizeConfig;
   maxMetrics: number;
-  itemRadius: MantineSize;
+  itemRadius: MantineSize | "default";
   integrationName: string;
   isAdvanced: boolean;
   onClick?: () => void;
@@ -245,7 +245,7 @@ const metricRenderers: BeszelMetricRenderer[] = [
       />
     ),
     visible: (s: BeszelSystemRow, o: SystemCardProps["options"], advanced: boolean) =>
-      isBeszelGridMetricVisible(o.showGpu, advanced, s.gpu > 0),
+      isBeszelGridMetricVisible(o.showGpu, advanced, isBeszelGpuMetricApplicable(s)),
   },
   {
     key: "showLoadAvg",
@@ -423,7 +423,7 @@ const SystemCard = ({
             label={t("metric.memoryTotal")}
             value={system.memoryTotal > 0 ? formatBytes(system.memoryTotal) : "—"}
           />
-          <SystemMetadata label={t("metric.source")} value={integrationName} />
+          <SystemMetadata label={tCommon("field.source")} value={integrationName} />
         </SimpleGrid>
       )}
 
@@ -534,7 +534,7 @@ export default function BeszelSystemGridWidget({
               tCommon={tCommon}
               size={size}
               maxMetrics={maxMetrics}
-              itemRadius={board.itemRadius}
+              itemRadius={board.itemRadius ?? "default"}
               integrationName={integrationName}
               isAdvanced={isAdvanced}
               onClick={handleClick}

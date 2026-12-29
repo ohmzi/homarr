@@ -46,7 +46,7 @@ export const SystemResourceUptimeCard = ({
       h="100%"
       p={0}
       bg={backgroundColor}
-      radius={board.itemRadius}
+      radius={board.itemRadius ?? undefined}
       style={{ overflow: "hidden" }}
     >
       <Group h="100%" px={8} gap={5} wrap="nowrap" align="center">

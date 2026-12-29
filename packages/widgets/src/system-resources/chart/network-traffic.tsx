@@ -14,17 +14,17 @@ export const NetworkTrafficChart = ({
   labelDisplayMode,
   advanced = false,
 }: {
-  usageOverTime: number[];
+  usageOverTime: (number | null)[];
   isUp: boolean;
   hasShadow: boolean;
   labelDisplayMode: LabelDisplayModeOption;
   advanced?: boolean;
 }) => {
   const chartData = usageOverTime.map((usage, index) => ({ index, usage }));
-  const t = useI18n("widget.systemResources.card");
+  const t = useI18n("widget.speedtestTracker");
   const { formatByteRate } = useByteFormatter();
 
-  const latest = usageOverTime.at(-1) ?? 0;
+  const latest = usageOverTime.at(-1);
   // Scaled to the link rather than to the window's own peak: the axis and the colour
   // thresholds have to agree, and both are only meaningful against a real ceiling.
   const ceiling = isUp ? networkCeilings.up : networkCeilings.down;
@@ -33,17 +33,20 @@ export const NetworkTrafficChart = ({
   return (
     <CommonChart
       data={chartData}
-      dataKey={"index"}
+      showValueWithoutHistory
+      connectNulls={false}
       series={[{ name: "usage", color: "yellow.5" }]}
-      title={isUp ? t("up") : t("down")}
+      title={isUp ? t("upload") : t("download")}
       icon={isUp ? IconArrowUp : IconArrowDown}
-      yAxisProps={{ domain: usageScale.domain }}
       usageScale={usageScale}
-      lastValue={formatByteRate(Math.round(latest))}
+      lastValue={latest == null ? undefined : formatByteRate(Math.round(latest))}
       chartType={hasShadow ? "area" : "line"}
       labelDisplayMode={labelDisplayMode}
       advanced={advanced}
-      tooltipLabel={(index) => formatByteRate(Math.round(usageOverTime[index] ?? 0))}
+      tooltipLabel={(index) => {
+        const value = usageOverTime[index];
+        if (value != null) return formatByteRate(Math.round(value));
+      }}
     />
   );
 };

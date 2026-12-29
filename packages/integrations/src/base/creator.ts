@@ -1,7 +1,9 @@
 import type { IntegrationKind } from "@homarr/definitions";
+import { getIntegrationHttpAuthDefinition } from "@homarr/definitions/integration";
 import { createLogger } from "@homarr/core/infrastructure/logs";
 import { ErrorWithMetadata } from "@homarr/core/infrastructure/logs/error";
 
+import { resolveDeclaredHttpAuthentication } from "../http-auth";
 import type { Integration, IntegrationInput } from "./integration";
 
 const logger = createLogger({ module: "integrationFactory" });
@@ -35,6 +37,13 @@ const integrationCreators = {
       import("../stats/providers/tubearchivist"),
     ]);
     return new StatsIntegration(input, tubearchivistStatsProvider);
+  },
+  youtarr: async (input: IntegrationInput) => {
+    const [{ StatsIntegration }, { youtarrStatsProvider }] = await Promise.all([
+      import("../stats/stats-integration"),
+      import("../stats/providers/youtarr"),
+    ]);
+    return new StatsIntegration(input, youtarrStatsProvider);
   },
   frigate: async (input: IntegrationInput) => {
     const [{ StatsIntegration }, { frigateStatsProvider }] = await Promise.all([
@@ -139,6 +148,14 @@ const integrationCreators = {
     return new StatsIntegration(input, plantitStatsProvider);
   },
 
+  yuvomi: async (input: IntegrationInput) => {
+    const [{ StatsIntegration }, { yuvomiStatsProvider }] = await Promise.all([
+      import("../stats/stats-integration"),
+      import("../stats/providers/yuvomi"),
+    ]);
+    return new StatsIntegration(input, yuvomiStatsProvider);
+  },
+
   netdata: async (input: IntegrationInput) => {
     const [{ StatsIntegration }, { netdataStatsProvider }] = await Promise.all([
       import("../stats/stats-integration"),
@@ -179,6 +196,13 @@ const integrationCreators = {
     return new StatsIntegration(input, spoolmanStatsProvider);
   },
 
+  freshrss: async (input: IntegrationInput) => {
+    const [{ StatsIntegration }, { freshRssStatsProvider }] = await Promise.all([
+      import("../stats/stats-integration"),
+      import("../stats/providers/freshrss"),
+    ]);
+    return new StatsIntegration(input, freshRssStatsProvider);
+  },
   miniflux: async (input: IntegrationInput) => {
     const [{ StatsIntegration }, { minifluxStatsProvider }] = await Promise.all([
       import("../stats/stats-integration"),
@@ -253,6 +277,7 @@ const integrationCreators = {
     (await import("../technitium/technitium-integration-factory")).createTechnitiumDnsIntegrationAsync(input),
   homeAssistant: async (input: IntegrationInput) =>
     new (await import("../homeassistant/homeassistant-integration")).HomeAssistantIntegration(input),
+  homey: async (input: IntegrationInput) => new (await import("../homey/homey-integration")).HomeyIntegration(input),
   jellyfin: async (input: IntegrationInput) =>
     new (await import("../jellyfin/jellyfin-integration")).JellyfinIntegration(input),
   plex: async (input: IntegrationInput) => new (await import("../plex/plex-integration")).PlexIntegration(input),
@@ -293,6 +318,8 @@ const integrationCreators = {
     new (await import("../media-organizer/bindery/bindery-integration")).BinderyIntegration(input),
   dashDot: async (input: IntegrationInput) =>
     new (await import("../dashdot/dashdot-integration")).DashDotIntegration(input),
+  recasaos: async (input: IntegrationInput) =>
+    new (await import("../recasaos/recasaos-integration")).ReCasaOSIntegration(input),
   tdarr: async (input: IntegrationInput) =>
     new (await import("../media-transcoding/tdarr-integration")).TdarrIntegration(input),
   proxmox: async (input: IntegrationInput) =>
@@ -304,6 +331,8 @@ const integrationCreators = {
     new (await import("../unifi-controller/unifi-controller-integration")).UnifiControllerIntegration(input),
   opnsense: async (input: IntegrationInput) =>
     new (await import("../opnsense/opnsense-integration")).OPNsenseIntegration(input),
+  pfsense: async (input: IntegrationInput) =>
+    new (await import("../pfsense/pfsense-integration")).PfSenseIntegration(input),
   ical: async (input: IntegrationInput) => new (await import("../ical/ical-integration")).ICalIntegration(input),
   ntfy: async (input: IntegrationInput) => new (await import("../ntfy/ntfy-integration")).NTFYIntegration(input),
   gotify: async (input: IntegrationInput) =>
@@ -353,6 +382,8 @@ const integrationCreators = {
   traefik: async (input: IntegrationInput) =>
     new (await import("../traefik/traefik-integration")).TraefikIntegration(input),
   wud: async (input: IntegrationInput) => new (await import("../wud/wud-integration")).WudIntegration(input),
+  dockhand: async (input: IntegrationInput) =>
+    new (await import("../dockhand/dockhand-integration")).DockhandIntegration(input),
   llamacpp: async (input: IntegrationInput) =>
     new (await import("../llama-cpp/llamacpp-integration")).LlamacppIntegration(input),
 } satisfies Record<IntegrationKind, (input: IntegrationInput) => Promise<Integration>>;
@@ -407,6 +438,17 @@ export async function createIntegrationAsync(
 }
 
 export async function getIntegrationHttpAuthenticationAsync(integration: IntegrationInput & { kind: IntegrationKind }) {
+  if (Object.hasOwn(integrationCreators, integration.kind)) {
+    const definition = getIntegrationHttpAuthDefinition(integration.kind);
+    if (definition.type !== "adapter") {
+      try {
+        return resolveDeclaredHttpAuthentication(integration, definition);
+      } catch {
+        // Keep native error normalization for unsupported or incomplete saved credentials.
+      }
+    }
+  }
+
   const client = await createIntegrationAsync(integration);
   return client.getHttpAuthenticationAsync();
 }

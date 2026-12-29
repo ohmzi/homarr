@@ -19,6 +19,7 @@ import {
   IconChartAreaLine,
   IconChartBar,
   IconChecklist,
+  IconChartLine,
   IconClock,
   IconClockPlay,
   IconCloud,
@@ -50,6 +51,7 @@ import {
   IconShieldCheck,
   IconShieldLock,
   IconShieldHalfFilled,
+  IconSmartHome,
   IconSpeedboat,
   IconTable,
   IconTicket,
@@ -66,6 +68,7 @@ import type { WidgetKind } from "@homarr/definitions";
 
 export const widgetCatalogIcons: Record<WidgetKind, TablerIcon> = {
   stats: IconChartBar,
+  metricGraph: IconChartLine,
   clock: IconClock,
   weather: IconCloud,
   airQuality: IconWind,
@@ -81,6 +84,7 @@ export const widgetCatalogIcons: Record<WidgetKind, TablerIcon> = {
   dnsHoleControls: IconDeviceGamepad,
   "smartHome-entityState": IconBinaryTree,
   "smartHome-executeAutomation": IconBinaryTree,
+  "smartHome-controls": IconSmartHome,
   stockPrice: IconBuildingBank,
   mediaServer: IconVideo,
   calendar: IconCalendar,

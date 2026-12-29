@@ -1,7 +1,7 @@
 import type { AdapterAccount } from "@auth/core/adapters";
 import type { MantineSize } from "@mantine/core";
 import type { DayOfWeek } from "@mantine/dates";
-import { relations } from "drizzle-orm";
+import { relations, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import {
   boolean,
@@ -40,7 +40,7 @@ import type {
   SupportedAuthProvider,
   WidgetKind,
 } from "@homarr/definitions";
-import { defaultByteUnitSystem } from "@homarr/common";
+import { createId, defaultByteUnitSystem } from "@homarr/common";
 import type { ByteUnitSystem } from "@homarr/common";
 import type { CustomWidgetSecretKind } from "@homarr/custom-widgets/core";
 import { defaultHeaderPreferencesSerialized } from "@homarr/validation/header-preferences";
@@ -56,6 +56,7 @@ export * from "@homarr/core/infrastructure/certificates/hostnames/db/postgresql"
 export const apiKeys = pgTable("apiKey", {
   id: varchar({ length: 64 }).notNull().primaryKey(),
   apiKey: text().notNull(),
+  readOnly: boolean().notNull().default(false),
   oauthClientId: text(),
   oauthClientName: text(),
   oauthRedirectUri: text(),
@@ -213,6 +214,7 @@ export const integrations = pgTable(
     id: varchar({ length: 64 }).notNull().primaryKey(),
     name: text().notNull(),
     url: text().notNull(),
+    externalUrl: text(),
     kind: varchar({ length: 128 }).$type<IntegrationKind>().notNull(),
     appId: varchar({ length: 128 }).references(() => apps.id, { onDelete: "set null" }),
   },
@@ -297,13 +299,23 @@ export const boards = pgTable("board", {
     .notNull(),
   backgroundImageRepeat: text().$type<BackgroundImageRepeat>().default(backgroundImageRepeats.defaultValue).notNull(),
   backgroundImageSize: text().$type<BackgroundImageSize>().default(backgroundImageSizes.defaultValue).notNull(),
-  primaryColor: text().default("#fa5252").notNull(),
-  secondaryColor: text().default("#fd7e14").notNull(),
+  primaryColor: text(),
+  secondaryColor: text(),
   opacity: integer().default(100).notNull(),
+  containerOpacity: integer(),
   customCss: text(),
   iconColor: text(),
-  itemRadius: text().$type<MantineSize>().default("lg").notNull(),
+  itemRadius: text().$type<MantineSize>(),
   disableStatus: boolean().default(false).notNull(),
+});
+
+export const boardSaveReceipts = pgTable("board_save_receipt", {
+  boardId: text()
+    .notNull()
+    .primaryKey()
+    .references(() => boards.id, { onDelete: "cascade" }),
+  requestHash: text().notNull(),
+  result: text().notNull(),
 });
 
 export const boardUserPermissions = pgTable(
@@ -436,6 +448,9 @@ export const sectionCollapseStates = pgTable(
 
 export const items = pgTable("item", {
   id: varchar({ length: 64 }).notNull().primaryKey(),
+  instanceId: text()
+    .default(sql`gen_random_uuid()::text`)
+    .$defaultFn(createId),
   boardId: varchar({ length: 64 })
     .notNull()
     .references(() => boards.id, { onDelete: "cascade" }),
@@ -468,6 +483,7 @@ export const apps = pgTable("app", {
   iconUrl: text().notNull(),
   href: text(),
   pingUrl: text(),
+  dockerContainer: text(),
 });
 
 export const integrationItems = pgTable(
@@ -655,6 +671,7 @@ export const customWidgetDefinitions = pgTable("custom_widget_v2_definition", {
   requests: text().notNull(),
   options: text().notNull(),
   template: text().notNull(),
+  workshop: text(),
   enabled: boolean().notNull().default(true),
   createdAt: timestamp({ mode: "date" }).notNull().defaultNow(),
   updatedAt: timestamp({ mode: "date" }).notNull().defaultNow(),
@@ -888,6 +905,7 @@ export const integrationSecretRelations = relations(integrationSecrets, ({ one }
 }));
 
 export const boardRelations = relations(boards, ({ many, one }) => ({
+  saveReceipt: one(boardSaveReceipts, { fields: [boards.id], references: [boardSaveReceipts.boardId] }),
   sections: many(sections),
   items: many(items),
   creator: one(users, {

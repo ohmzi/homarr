@@ -1,10 +1,7 @@
-import { parse } from "path";
-
-import { fetchWithTrustedCertificatesAsync } from "@homarr/core/infrastructure/http";
-import { withTimeoutAsync } from "@homarr/core/infrastructure/http/timeout";
 import { ErrorWithMetadata } from "@homarr/core/infrastructure/logs/error";
 
 import type { IconRepositoryLicense } from "../types/icon-repository-license";
+import type { RepositoryIcon } from "../types/repository-icon";
 import type { RepositoryIconGroup } from "../types/repository-icon-group";
 import { IconRepository } from "./icon-repository";
 
@@ -20,13 +17,14 @@ export class GitHubIconRepository extends IconRepository {
     super(name, slug, license, repositoryUrl, repositoryIndexingUrl, repositoryBlobUrlTemplate);
   }
 
-  protected async getAllIconsInternalAsync(): Promise<RepositoryIconGroup> {
+  protected async getAllIconsInternalAsync(etag?: string): Promise<RepositoryIconGroup> {
     const url = this.repositoryIndexingUrl;
     if (!url || !this.repositoryBlobUrlTemplate) {
       throw new Error("Repository URLs are required for this repository");
     }
 
-    const response = await withTimeoutAsync(async (signal) => fetchWithTrustedCertificatesAsync(url, { signal }));
+    const response = await this.fetchIndexAsync(url, etag);
+    if (response.status === 304 && etag !== undefined) return { status: "unchanged", slug: this.slug };
     if (!response.ok) {
       await response.body?.cancel();
       throw new ErrorWithMetadata("GitHub icon index request failed", {
@@ -48,27 +46,13 @@ export class GitHubIconRepository extends IconRepository {
       throw new Error("GitHub icon index response contains a truncated file tree");
     }
 
-    return {
-      success: true,
-      icons: listOfFiles.tree
-        .filter(({ path }) =>
-          this.allowedImageFileTypes.some((allowedImageFileType) => parse(path).ext === allowedImageFileType),
-        )
-        .map(({ path, size: sizeInBytes, sha: checksum }) => {
-          const file = parse(path);
-          const fileNameWithExtension = file.base;
-          // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-          const imageUrl = this.repositoryBlobUrlTemplate!.replace("{0}", path).replace("{1}", file.name);
-          return {
-            imageUrl,
-            fileNameWithExtension,
-            local: false,
-            sizeInBytes,
-            checksum,
-          };
-        }),
-      slug: this.slug,
-    };
+    const icons: RepositoryIcon[] = [];
+    for (const { path, size, sha } of listOfFiles.tree) {
+      const icon = this.createIcon(path, size, sha);
+      if (icon) icons.push(icon);
+    }
+
+    return { status: "updated", icons, slug: this.slug, etag: response.headers.get("etag") ?? undefined };
   }
 }
 

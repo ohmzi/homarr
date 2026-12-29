@@ -128,6 +128,12 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "dockerContainer": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
@@ -136,7 +142,8 @@
                           "description",
                           "iconUrl",
                           "href",
-                          "pingUrl"
+                          "pingUrl",
+                          "dockerContainer"
                         ],
                         "additionalProperties": false
                       }
@@ -256,6 +263,12 @@
                           "string",
                           "null"
                         ]
+                      },
+                      "dockerContainer": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
                       }
                     },
                     "required": [
@@ -264,7 +277,8 @@
                       "description",
                       "iconUrl",
                       "href",
-                      "pingUrl"
+                      "pingUrl",
+                      "dockerContainer"
                     ],
                     "additionalProperties": false
                   }
@@ -307,7 +321,7 @@
       "post": {
         "operationId": "appRouter-create",
         "summary": "Create an app",
-        "description": "Create an app bookmark. Requires app-create permission. Returns the app, including its ID and the legacy appId field. An empty pingUrl disables the custom ping URL.",
+        "description": "Create an app bookmark. Requires app-create permission. Returns the app, including its ID and the legacy appId field. An empty pingUrl disables the custom ping URL. An optional dockerContainer link requires admin permission; use a name@endpointId pair from docker_getContainers.",
         "tags": [
           "apps"
         ],
@@ -328,6 +342,17 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 64
+                  },
+                  "dockerContainer": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 1280
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "description": {
                     "anyOf": [
@@ -418,6 +443,12 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "dockerContainer": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -427,7 +458,8 @@
                     "description",
                     "iconUrl",
                     "href",
-                    "pingUrl"
+                    "pingUrl",
+                    "dockerContainer"
                   ],
                   "additionalProperties": false
                 }
@@ -546,6 +578,12 @@
                           "string",
                           "null"
                         ]
+                      },
+                      "dockerContainer": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
                       }
                     },
                     "required": [
@@ -554,7 +592,8 @@
                       "description",
                       "iconUrl",
                       "href",
-                      "pingUrl"
+                      "pingUrl",
+                      "dockerContainer"
                     ],
                     "additionalProperties": false
                   }
@@ -771,6 +810,12 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "dockerContainer": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -779,7 +824,8 @@
                     "description",
                     "iconUrl",
                     "href",
-                    "pingUrl"
+                    "pingUrl",
+                    "dockerContainer"
                   ],
                   "additionalProperties": false
                 }
@@ -841,7 +887,7 @@
       "patch": {
         "operationId": "appRouter-update",
         "summary": "Update an app",
-        "description": "Update an app by ID. Requires app-modify-all permission. Supply all required app fields; an empty pingUrl clears the custom ping URL. Changing href invalidates linked integration caches.",
+        "description": "Update an app by ID. Requires app-modify-all permission. Supply all required app fields; an empty pingUrl clears the custom ping URL. Changing href invalidates linked integration caches. Omit dockerContainer to preserve its link; an admin can pass null to unlink or name@endpointId from Docker inventory to link.",
         "tags": [
           "apps"
         ],
@@ -871,6 +917,17 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 64
+                  },
+                  "dockerContainer": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 1280
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "description": {
                     "anyOf": [
@@ -2012,17 +2069,46 @@
                       ]
                     },
                     "primaryColor": {
-                      "type": "string",
-                      "pattern": "^#[0-9A-Fa-f]{6}$"
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^#[0-9A-Fa-f]{6}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Board accent override; null inherits the instance theme"
                     },
                     "secondaryColor": {
-                      "type": "string",
-                      "pattern": "^#[0-9A-Fa-f]{6}$"
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^#[0-9A-Fa-f]{6}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Board secondary accent override; null inherits the instance theme"
                     },
                     "opacity": {
                       "type": "number",
                       "minimum": 0,
                       "maximum": 100
+                    },
+                    "containerOpacity": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Container background and border opacity in percent; null follows item opacity"
                     },
                     "customCss": {
                       "type": "string",
@@ -2038,25 +2124,19 @@
                       "anyOf": [
                         {
                           "type": "string",
-                          "const": "xs"
+                          "enum": [
+                            "xs",
+                            "sm",
+                            "md",
+                            "lg",
+                            "xl"
+                          ]
                         },
                         {
-                          "type": "string",
-                          "const": "sm"
-                        },
-                        {
-                          "type": "string",
-                          "const": "md"
-                        },
-                        {
-                          "type": "string",
-                          "const": "lg"
-                        },
-                        {
-                          "type": "string",
-                          "const": "xl"
+                          "type": "null"
                         }
-                      ]
+                      ],
+                      "description": "Widget roundness override; null inherits the instance theme"
                     },
                     "disableStatus": {
                       "type": "boolean"
@@ -2080,6 +2160,7 @@
                     "primaryColor",
                     "secondaryColor",
                     "opacity",
+                    "containerOpacity",
                     "customCss",
                     "iconColor",
                     "itemRadius",
@@ -2227,17 +2308,46 @@
                     ]
                   },
                   "primaryColor": {
-                    "type": "string",
-                    "pattern": "^#[0-9A-Fa-f]{6}$"
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^#[0-9A-Fa-f]{6}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Board accent override; null inherits the instance theme"
                   },
                   "secondaryColor": {
-                    "type": "string",
-                    "pattern": "^#[0-9A-Fa-f]{6}$"
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^#[0-9A-Fa-f]{6}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Board secondary accent override; null inherits the instance theme"
                   },
                   "opacity": {
                     "type": "number",
                     "minimum": 0,
                     "maximum": 100
+                  },
+                  "containerOpacity": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Container background and border opacity in percent; null follows item opacity"
                   },
                   "customCss": {
                     "type": "string",
@@ -2266,25 +2376,19 @@
                     "anyOf": [
                       {
                         "type": "string",
-                        "const": "xs"
+                        "enum": [
+                          "xs",
+                          "sm",
+                          "md",
+                          "lg",
+                          "xl"
+                        ]
                       },
                       {
-                        "type": "string",
-                        "const": "sm"
-                      },
-                      {
-                        "type": "string",
-                        "const": "md"
-                      },
-                      {
-                        "type": "string",
-                        "const": "lg"
-                      },
-                      {
-                        "type": "string",
-                        "const": "xl"
+                        "type": "null"
                       }
-                    ]
+                    ],
+                    "description": "Widget roundness override; null inherits the instance theme"
                   },
                   "disableStatus": {
                     "type": "boolean"
@@ -2438,6 +2542,68 @@
                         "breakpoint",
                         "role"
                       ]
+                    }
+                  },
+                  "initialLayouts": {
+                    "description": "Original layouts before editing. Include to preserve concurrent edits to untouched layouts. Give each new layout a unique draft ID. Omit initialLayouts to replace the full list.",
+                    "minItems": 2,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 32
+                        },
+                        "columnCount": {
+                          "type": "number",
+                          "minimum": 1,
+                          "maximum": 24
+                        },
+                        "leftGutterColumnCount": {
+                          "default": 0,
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 3
+                        },
+                        "rightGutterColumnCount": {
+                          "default": 0,
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 3
+                        },
+                        "breakpoint": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 32767
+                        },
+                        "role": {
+                          "type": "string",
+                          "enum": [
+                            "mobile",
+                            "base",
+                            "custom"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "columnCount",
+                        "breakpoint",
+                        "role"
+                      ]
+                    }
+                  },
+                  "recoverLayoutIds": {
+                    "description": "After a lost save response, retry with initialLayouts and all affected drafts and their IDs. Confirm the saved layouts before removing any of those drafts. Reload on conflict.",
+                    "type": "array",
+                    "items": {
+                      "type": "string"
                     }
                   }
                 },
@@ -2653,7 +2819,7 @@
       "put": {
         "operationId": "boardRouter-saveBoard",
         "summary": "Save dashboard content",
-        "description": "Save the editor's complete sections and items arrays, including widget options and placements. Omitted items and sections are removed. Placements must fit their parent section's columns in each layout. Requires modify access; Custom Widget placement changes require admin access.",
+        "description": "Save the editor's complete sections and items arrays, including widget options and placements. Omitted items and sections are removed. Pass the original contentRevision as expectedRevision to reject stale edits and receive the new contentRevision. This is required if the stored or submitted board contains any deck cards, even in disabled decks. Preserve options.smart on existing decks or explicitly set enabled to false to turn them off. Placements must fit their parent section's columns in each layout. A container with options.smart.enabled and at least one card in options.smart.states is a deck (with no cards it behaves as a plain container): each item belongs to the card in options.smart.states[].itemIds, items on different cards may share cells, card item IDs that are not placed in that container are dropped, and placed items missing from every card join the first card with room, trying cards without the legacy enabled: false flag before those with it; a save that leaves more than 128 items on one card is rejected. Requires modify access; Custom Widget placement changes require admin access.",
         "tags": [
           "boards"
         ],
@@ -2702,6 +2868,17 @@
                               "type": "integer",
                               "minimum": -9007199254740991,
                               "maximum": 9007199254740991
+                            },
+                            "name": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "maxLength": 32
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
                             }
                           },
                           "required": [
@@ -2722,15 +2899,6 @@
                               "const": "container"
                             },
                             "options": {
-                              "default": {
-                                "title": "",
-                                "customCssClasses": [],
-                                "borderColor": "",
-                                "showLabel": true,
-                                "collapsible": false,
-                                "showOpenAll": false,
-                                "scrollable": false
-                              },
                               "type": "object",
                               "properties": {
                                 "title": {
@@ -2764,6 +2932,138 @@
                                 "scrollable": {
                                   "default": false,
                                   "type": "boolean"
+                                },
+                                "smart": {
+                                  "type": "object",
+                                  "properties": {
+                                    "enabled": {
+                                      "default": false,
+                                      "type": "boolean"
+                                    },
+                                    "rotate": {
+                                      "default": false,
+                                      "type": "boolean"
+                                    },
+                                    "intervalSeconds": {
+                                      "default": 10,
+                                      "type": "integer",
+                                      "minimum": 3,
+                                      "maximum": 3600
+                                    },
+                                    "pauseOnHover": {
+                                      "default": true,
+                                      "type": "boolean"
+                                    },
+                                    "resumeAfterSeconds": {
+                                      "default": 20,
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 3600
+                                    },
+                                    "firstCard": {
+                                      "default": "first",
+                                      "type": "string",
+                                      "enum": [
+                                        "first",
+                                        "lastViewed",
+                                        "random"
+                                      ]
+                                    },
+                                    "transition": {
+                                      "default": "roll",
+                                      "type": "string",
+                                      "enum": [
+                                        "roll",
+                                        "fade",
+                                        "none"
+                                      ]
+                                    },
+                                    "indicator": {
+                                      "default": "fill",
+                                      "type": "string",
+                                      "enum": [
+                                        "fill",
+                                        "dots",
+                                        "count",
+                                        "bar",
+                                        "none"
+                                      ]
+                                    },
+                                    "showTitle": {
+                                      "default": true,
+                                      "type": "boolean"
+                                    },
+                                    "states": {
+                                      "default": [],
+                                      "maxItems": 32,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "id": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 128
+                                          },
+                                          "title": {
+                                            "default": "",
+                                            "description": "At most 64 characters after trimming leading and trailing whitespace.",
+                                            "type": "string"
+                                          },
+                                          "itemIds": {
+                                            "default": [],
+                                            "maxItems": 128,
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string",
+                                              "minLength": 1,
+                                              "maxLength": 128
+                                            }
+                                          },
+                                          "enabled": {
+                                            "type": "boolean"
+                                          }
+                                        },
+                                        "required": [
+                                          "id"
+                                        ]
+                                      }
+                                    }
+                                  }
+                                },
+                                "autoExpand": {
+                                  "default": {
+                                    "enabled": false,
+                                    "itemId": null,
+                                    "inactiveDisplay": "collapsed",
+                                    "fitToContent": false
+                                  },
+                                  "type": "object",
+                                  "properties": {
+                                    "enabled": {
+                                      "default": false,
+                                      "type": "boolean"
+                                    },
+                                    "itemId": {
+                                      "default": null,
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "inactiveDisplay": {
+                                      "default": "collapsed",
+                                      "type": "string",
+                                      "enum": [
+                                        "collapsed",
+                                        "hidden"
+                                      ]
+                                    },
+                                    "fitToContent": {
+                                      "default": false,
+                                      "type": "boolean"
+                                    }
+                                  }
                                 }
                               }
                             },
@@ -2831,15 +3131,6 @@
                               "const": "dynamic"
                             },
                             "options": {
-                              "default": {
-                                "title": "",
-                                "customCssClasses": [],
-                                "borderColor": "",
-                                "showLabel": true,
-                                "collapsible": false,
-                                "showOpenAll": false,
-                                "scrollable": false
-                              },
                               "type": "object",
                               "properties": {
                                 "title": {
@@ -2873,6 +3164,138 @@
                                 "scrollable": {
                                   "default": false,
                                   "type": "boolean"
+                                },
+                                "smart": {
+                                  "type": "object",
+                                  "properties": {
+                                    "enabled": {
+                                      "default": false,
+                                      "type": "boolean"
+                                    },
+                                    "rotate": {
+                                      "default": false,
+                                      "type": "boolean"
+                                    },
+                                    "intervalSeconds": {
+                                      "default": 10,
+                                      "type": "integer",
+                                      "minimum": 3,
+                                      "maximum": 3600
+                                    },
+                                    "pauseOnHover": {
+                                      "default": true,
+                                      "type": "boolean"
+                                    },
+                                    "resumeAfterSeconds": {
+                                      "default": 20,
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 3600
+                                    },
+                                    "firstCard": {
+                                      "default": "first",
+                                      "type": "string",
+                                      "enum": [
+                                        "first",
+                                        "lastViewed",
+                                        "random"
+                                      ]
+                                    },
+                                    "transition": {
+                                      "default": "roll",
+                                      "type": "string",
+                                      "enum": [
+                                        "roll",
+                                        "fade",
+                                        "none"
+                                      ]
+                                    },
+                                    "indicator": {
+                                      "default": "fill",
+                                      "type": "string",
+                                      "enum": [
+                                        "fill",
+                                        "dots",
+                                        "count",
+                                        "bar",
+                                        "none"
+                                      ]
+                                    },
+                                    "showTitle": {
+                                      "default": true,
+                                      "type": "boolean"
+                                    },
+                                    "states": {
+                                      "default": [],
+                                      "maxItems": 32,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "id": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 128
+                                          },
+                                          "title": {
+                                            "default": "",
+                                            "description": "At most 64 characters after trimming leading and trailing whitespace.",
+                                            "type": "string"
+                                          },
+                                          "itemIds": {
+                                            "default": [],
+                                            "maxItems": 128,
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string",
+                                              "minLength": 1,
+                                              "maxLength": 128
+                                            }
+                                          },
+                                          "enabled": {
+                                            "type": "boolean"
+                                          }
+                                        },
+                                        "required": [
+                                          "id"
+                                        ]
+                                      }
+                                    }
+                                  }
+                                },
+                                "autoExpand": {
+                                  "default": {
+                                    "enabled": false,
+                                    "itemId": null,
+                                    "inactiveDisplay": "collapsed",
+                                    "fitToContent": false
+                                  },
+                                  "type": "object",
+                                  "properties": {
+                                    "enabled": {
+                                      "default": false,
+                                      "type": "boolean"
+                                    },
+                                    "itemId": {
+                                      "default": null,
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "inactiveDisplay": {
+                                      "default": "collapsed",
+                                      "type": "string",
+                                      "enum": [
+                                        "collapsed",
+                                        "hidden"
+                                      ]
+                                    },
+                                    "fitToContent": {
+                                      "default": false,
+                                      "type": "boolean"
+                                    }
+                                  }
                                 }
                               }
                             },
@@ -2941,6 +3364,7 @@
                           "type": "string",
                           "enum": [
                             "stats",
+                            "metricGraph",
                             "clock",
                             "weather",
                             "airQuality",
@@ -2955,6 +3379,7 @@
                             "dnsHoleControls",
                             "smartHome-entityState",
                             "smartHome-executeAutomation",
+                            "smartHome-controls",
                             "stockPrice",
                             "mediaServer",
                             "calendar",
@@ -3104,6 +3529,21 @@
                         "advancedOptions"
                       ]
                     }
+                  },
+                  "expectedRevision": {
+                    "type": "string",
+                    "minLength": 64,
+                    "maxLength": 64
+                  },
+                  "saveId": {
+                    "description": "Unique ID for recovering a guarded editor save after a lost response.",
+                    "type": "string",
+                    "minLength": 24,
+                    "maxLength": 24
+                  },
+                  "includeCreatedItems": {
+                    "description": "With expectedRevision, return IDs and instance IDs for newly inserted widgets.",
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -3116,10 +3556,42 @@
         },
         "responses": {
           "200": {
-            "description": "Successful response",
+            "description": "With expectedRevision, the JSON response must include the new contentRevision. Set includeCreatedItems to also receive createdItems when widgets are inserted. Without expectedRevision, the response body is empty (zero bytes), which some clients represent as {}.",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "contentRevision": {
+                      "type": "string"
+                    },
+                    "createdItems": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "instanceId": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "instanceId"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "additionalProperties": false,
+                  "dependentRequired": {
+                    "createdItems": [
+                      "contentRevision"
+                    ]
+                  }
+                }
               }
             }
           },
@@ -3159,6 +3631,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/error.NOT_FOUND"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.CONFLICT"
                 }
               }
             }
@@ -3204,6 +3686,7 @@
                     "type": "string",
                     "enum": [
                       "stats",
+                      "metricGraph",
                       "clock",
                       "weather",
                       "airQuality",
@@ -3218,6 +3701,7 @@
                       "dnsHoleControls",
                       "smartHome-entityState",
                       "smartHome-executeAutomation",
+                      "smartHome-controls",
                       "stockPrice",
                       "mediaServer",
                       "calendar",
@@ -3382,7 +3866,7 @@
       "patch": {
         "operationId": "boardRouter-updateItemLayout",
         "summary": "Move or resize one board item",
-        "description": "Update one item's position and size in one existing layout without replacing the board. Requires modify access. The item stays in its current section; out-of-bounds and overlapping placements are rejected.",
+        "description": "Update one item's position and size in one existing layout without replacing the board. Requires modify access. The item stays in its current section and deck card. Out-of-bounds placements are rejected. In a plain section, overlap with any other item or container is rejected. In a deck, only items on the same card block the move, and nested containers block it only for items on the first card, because nested containers belong to the first card.",
         "tags": [
           "boards"
         ],
@@ -4790,7 +5274,7 @@
       "patch": {
         "operationId": "userRouter-updatePreferences",
         "summary": "Update user preferences",
-        "description": "Update only supplied preferences and return the result. Omitted fields remain unchanged; null clears nullable references. Header fields and zones merge, while each supplied zone array replaces that zone. The complete merged header must retain unique items and account access. New board shortcuts must be accessible to the target user. Omit userId for yourself; another user requires admin permission. All validation completes before one write.",
+        "description": "Update only supplied preferences and return the result. Omitted fields remain unchanged; null clears nullable references. Header fields and zones merge, while each supplied zone array replaces that zone. The complete merged header must retain unique items and account access. New board shortcuts must be accessible to the target user. Newly assigned widget integrations require Use access. Omit userId for yourself; another user requires admin permission. All validation completes before one write.",
         "tags": [
           "users"
         ],
@@ -4878,7 +5362,7 @@
                     "properties": {
                       "version": {
                         "type": "number",
-                        "const": 3
+                        "const": 4
                       },
                       "visible": {
                         "type": "boolean"
@@ -4895,6 +5379,14 @@
                         "enum": [
                           "logo",
                           "logoAndText"
+                        ]
+                      },
+                      "tabsDisplay": {
+                        "type": "string",
+                        "enum": [
+                          "wide",
+                          "compact",
+                          "indicator"
                         ]
                       },
                       "zones": {
@@ -4919,6 +5411,7 @@
                                         "search",
                                         "home",
                                         "boardSwitcher",
+                                        "boardTabs",
                                         "assistant",
                                         "docker",
                                         "boardEdit",
@@ -4951,6 +5444,170 @@
                                   "required": [
                                     "type",
                                     "boardId"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "type": {
+                                      "type": "string",
+                                      "const": "widget"
+                                    },
+                                    "id": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 255
+                                    },
+                                    "kind": {
+                                      "type": "string",
+                                      "enum": [
+                                        "stats",
+                                        "metricGraph",
+                                        "clock",
+                                        "weather",
+                                        "airQuality",
+                                        "countdown",
+                                        "timer",
+                                        "app",
+                                        "iframe",
+                                        "video",
+                                        "notebook",
+                                        "anchorNote",
+                                        "dnsHoleSummary",
+                                        "dnsHoleControls",
+                                        "smartHome-entityState",
+                                        "smartHome-executeAutomation",
+                                        "smartHome-controls",
+                                        "stockPrice",
+                                        "mediaServer",
+                                        "calendar",
+                                        "downloads",
+                                        "mediaRequests-requestList",
+                                        "mediaRequests-requestStats",
+                                        "mediaTranscoding",
+                                        "mediaMissing",
+                                        "minecraftServerStatus",
+                                        "networkControllerSummary",
+                                        "networkControllerStatus",
+                                        "rssFeed",
+                                        "bookmarks",
+                                        "indexerManager",
+                                        "healthMonitoring",
+                                        "releases",
+                                        "mediaReleases",
+                                        "dockerContainers",
+                                        "firewall",
+                                        "notifications",
+                                        "systemResources",
+                                        "coolify",
+                                        "systemDisks",
+                                        "timetable",
+                                        "immich-serverStats",
+                                        "immich-albumCarousel",
+                                        "paperlessNgx",
+                                        "thingport-libraryStats",
+                                        "thingport-models",
+                                        "thingport-featuredModel",
+                                        "thingport-activityHeatmap",
+                                        "patchmon",
+                                        "bazarr",
+                                        "tracearr",
+                                        "speedtestTracker",
+                                        "uptimeKuma",
+                                        "audioStats",
+                                        "umami",
+                                        "vpn",
+                                        "archiveTeamWarrior",
+                                        "ups",
+                                        "beszelSystemTable",
+                                        "beszelSystemGrid",
+                                        "beszelAlerts",
+                                        "beszelSystemStats",
+                                        "traefik",
+                                        "customApi",
+                                        "assistant",
+                                        "wud",
+                                        "llamacpp",
+                                        "wazuh"
+                                      ]
+                                    },
+                                    "options": {
+                                      "type": "object",
+                                      "propertyNames": {
+                                        "type": "string"
+                                      },
+                                      "additionalProperties": {}
+                                    },
+                                    "integrationIds": {
+                                      "maxItems": 100,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 255
+                                      }
+                                    },
+                                    "advancedOptions": {
+                                      "type": "object",
+                                      "properties": {
+                                        "title": {
+                                          "default": null,
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "maxLength": 64
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        },
+                                        "customCssClasses": {
+                                          "default": [],
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "borderColor": {
+                                          "default": "",
+                                          "type": "string"
+                                        }
+                                      }
+                                    },
+                                    "size": {
+                                      "default": {
+                                        "width": 2,
+                                        "height": 2
+                                      },
+                                      "type": "object",
+                                      "properties": {
+                                        "width": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 12
+                                        },
+                                        "height": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 12
+                                        }
+                                      },
+                                      "required": [
+                                        "width",
+                                        "height"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "required": [
+                                    "type",
+                                    "id",
+                                    "kind",
+                                    "options",
+                                    "integrationIds",
+                                    "advancedOptions"
                                   ],
                                   "additionalProperties": false
                                 }
@@ -4976,6 +5633,7 @@
                                         "search",
                                         "home",
                                         "boardSwitcher",
+                                        "boardTabs",
                                         "assistant",
                                         "docker",
                                         "boardEdit",
@@ -5008,6 +5666,170 @@
                                   "required": [
                                     "type",
                                     "boardId"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "type": {
+                                      "type": "string",
+                                      "const": "widget"
+                                    },
+                                    "id": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 255
+                                    },
+                                    "kind": {
+                                      "type": "string",
+                                      "enum": [
+                                        "stats",
+                                        "metricGraph",
+                                        "clock",
+                                        "weather",
+                                        "airQuality",
+                                        "countdown",
+                                        "timer",
+                                        "app",
+                                        "iframe",
+                                        "video",
+                                        "notebook",
+                                        "anchorNote",
+                                        "dnsHoleSummary",
+                                        "dnsHoleControls",
+                                        "smartHome-entityState",
+                                        "smartHome-executeAutomation",
+                                        "smartHome-controls",
+                                        "stockPrice",
+                                        "mediaServer",
+                                        "calendar",
+                                        "downloads",
+                                        "mediaRequests-requestList",
+                                        "mediaRequests-requestStats",
+                                        "mediaTranscoding",
+                                        "mediaMissing",
+                                        "minecraftServerStatus",
+                                        "networkControllerSummary",
+                                        "networkControllerStatus",
+                                        "rssFeed",
+                                        "bookmarks",
+                                        "indexerManager",
+                                        "healthMonitoring",
+                                        "releases",
+                                        "mediaReleases",
+                                        "dockerContainers",
+                                        "firewall",
+                                        "notifications",
+                                        "systemResources",
+                                        "coolify",
+                                        "systemDisks",
+                                        "timetable",
+                                        "immich-serverStats",
+                                        "immich-albumCarousel",
+                                        "paperlessNgx",
+                                        "thingport-libraryStats",
+                                        "thingport-models",
+                                        "thingport-featuredModel",
+                                        "thingport-activityHeatmap",
+                                        "patchmon",
+                                        "bazarr",
+                                        "tracearr",
+                                        "speedtestTracker",
+                                        "uptimeKuma",
+                                        "audioStats",
+                                        "umami",
+                                        "vpn",
+                                        "archiveTeamWarrior",
+                                        "ups",
+                                        "beszelSystemTable",
+                                        "beszelSystemGrid",
+                                        "beszelAlerts",
+                                        "beszelSystemStats",
+                                        "traefik",
+                                        "customApi",
+                                        "assistant",
+                                        "wud",
+                                        "llamacpp",
+                                        "wazuh"
+                                      ]
+                                    },
+                                    "options": {
+                                      "type": "object",
+                                      "propertyNames": {
+                                        "type": "string"
+                                      },
+                                      "additionalProperties": {}
+                                    },
+                                    "integrationIds": {
+                                      "maxItems": 100,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 255
+                                      }
+                                    },
+                                    "advancedOptions": {
+                                      "type": "object",
+                                      "properties": {
+                                        "title": {
+                                          "default": null,
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "maxLength": 64
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        },
+                                        "customCssClasses": {
+                                          "default": [],
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "borderColor": {
+                                          "default": "",
+                                          "type": "string"
+                                        }
+                                      }
+                                    },
+                                    "size": {
+                                      "default": {
+                                        "width": 2,
+                                        "height": 2
+                                      },
+                                      "type": "object",
+                                      "properties": {
+                                        "width": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 12
+                                        },
+                                        "height": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 12
+                                        }
+                                      },
+                                      "required": [
+                                        "width",
+                                        "height"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "required": [
+                                    "type",
+                                    "id",
+                                    "kind",
+                                    "options",
+                                    "integrationIds",
+                                    "advancedOptions"
                                   ],
                                   "additionalProperties": false
                                 }
@@ -5033,6 +5855,7 @@
                                         "search",
                                         "home",
                                         "boardSwitcher",
+                                        "boardTabs",
                                         "assistant",
                                         "docker",
                                         "boardEdit",
@@ -5065,6 +5888,170 @@
                                   "required": [
                                     "type",
                                     "boardId"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "type": {
+                                      "type": "string",
+                                      "const": "widget"
+                                    },
+                                    "id": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 255
+                                    },
+                                    "kind": {
+                                      "type": "string",
+                                      "enum": [
+                                        "stats",
+                                        "metricGraph",
+                                        "clock",
+                                        "weather",
+                                        "airQuality",
+                                        "countdown",
+                                        "timer",
+                                        "app",
+                                        "iframe",
+                                        "video",
+                                        "notebook",
+                                        "anchorNote",
+                                        "dnsHoleSummary",
+                                        "dnsHoleControls",
+                                        "smartHome-entityState",
+                                        "smartHome-executeAutomation",
+                                        "smartHome-controls",
+                                        "stockPrice",
+                                        "mediaServer",
+                                        "calendar",
+                                        "downloads",
+                                        "mediaRequests-requestList",
+                                        "mediaRequests-requestStats",
+                                        "mediaTranscoding",
+                                        "mediaMissing",
+                                        "minecraftServerStatus",
+                                        "networkControllerSummary",
+                                        "networkControllerStatus",
+                                        "rssFeed",
+                                        "bookmarks",
+                                        "indexerManager",
+                                        "healthMonitoring",
+                                        "releases",
+                                        "mediaReleases",
+                                        "dockerContainers",
+                                        "firewall",
+                                        "notifications",
+                                        "systemResources",
+                                        "coolify",
+                                        "systemDisks",
+                                        "timetable",
+                                        "immich-serverStats",
+                                        "immich-albumCarousel",
+                                        "paperlessNgx",
+                                        "thingport-libraryStats",
+                                        "thingport-models",
+                                        "thingport-featuredModel",
+                                        "thingport-activityHeatmap",
+                                        "patchmon",
+                                        "bazarr",
+                                        "tracearr",
+                                        "speedtestTracker",
+                                        "uptimeKuma",
+                                        "audioStats",
+                                        "umami",
+                                        "vpn",
+                                        "archiveTeamWarrior",
+                                        "ups",
+                                        "beszelSystemTable",
+                                        "beszelSystemGrid",
+                                        "beszelAlerts",
+                                        "beszelSystemStats",
+                                        "traefik",
+                                        "customApi",
+                                        "assistant",
+                                        "wud",
+                                        "llamacpp",
+                                        "wazuh"
+                                      ]
+                                    },
+                                    "options": {
+                                      "type": "object",
+                                      "propertyNames": {
+                                        "type": "string"
+                                      },
+                                      "additionalProperties": {}
+                                    },
+                                    "integrationIds": {
+                                      "maxItems": 100,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 255
+                                      }
+                                    },
+                                    "advancedOptions": {
+                                      "type": "object",
+                                      "properties": {
+                                        "title": {
+                                          "default": null,
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "maxLength": 64
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        },
+                                        "customCssClasses": {
+                                          "default": [],
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "borderColor": {
+                                          "default": "",
+                                          "type": "string"
+                                        }
+                                      }
+                                    },
+                                    "size": {
+                                      "default": {
+                                        "width": 2,
+                                        "height": 2
+                                      },
+                                      "type": "object",
+                                      "properties": {
+                                        "width": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 12
+                                        },
+                                        "height": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 12
+                                        }
+                                      },
+                                      "required": [
+                                        "width",
+                                        "height"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "required": [
+                                    "type",
+                                    "id",
+                                    "kind",
+                                    "options",
+                                    "integrationIds",
+                                    "advancedOptions"
                                   ],
                                   "additionalProperties": false
                                 }
@@ -5379,6 +6366,141 @@
             "content": {
               "application/json": {
                 "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.BAD_REQUEST"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authorization not provided",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.UNAUTHORIZED"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient access",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.FORBIDDEN"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.NOT_FOUND"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error.INTERNAL_SERVER_ERROR"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/users/{userId}/sign-in-information": {
+      "get": {
+        "operationId": "userRouter-getSignInInformation",
+        "summary": "Get sign-in information",
+        "description": "Return a user's sign-in provider, subject, email, and Homarr groups. When an OIDC account is linked, the provider and subject come from that account. Users can read themselves. Reading another user requires admin permission.",
+        "tags": [
+          "users"
+        ],
+        "security": [
+          {
+            "apikey": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "userId",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "provider": {
+                      "type": "string",
+                      "enum": [
+                        "credentials",
+                        "oidc",
+                        "ldap"
+                      ]
+                    },
+                    "email": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "subject": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "homarrGroups": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "provider",
+                    "email",
+                    "subject",
+                    "homarrGroups"
+                  ],
+                  "additionalProperties": false
+                }
               }
             }
           },
@@ -6203,7 +7325,7 @@
       "patch": {
         "operationId": "userRouter-changeHeaderPreferences",
         "summary": "Update header preferences",
-        "description": "Replace a user's header layout and display preferences. New board shortcuts must reference boards the target user can view; existing shortcuts may be retained. Users can update themselves; updating another user requires admin permission.",
+        "description": "Replace a user's header layout and display preferences. New board shortcuts must reference boards the target user can view; existing shortcuts may be retained. Newly assigned widget integrations require Use access. Users can update themselves; updating another user requires admin permission.",
         "tags": [
           "users"
         ],
@@ -6230,7 +7352,7 @@
                         "properties": {
                           "version": {
                             "type": "number",
-                            "const": 3
+                            "const": 4
                           },
                           "visible": {
                             "type": "boolean"
@@ -6248,6 +7370,15 @@
                             "enum": [
                               "logo",
                               "logoAndText"
+                            ]
+                          },
+                          "tabsDisplay": {
+                            "default": "compact",
+                            "type": "string",
+                            "enum": [
+                              "wide",
+                              "compact",
+                              "indicator"
                             ]
                           },
                           "zones": {
@@ -6272,6 +7403,7 @@
                                             "search",
                                             "home",
                                             "boardSwitcher",
+                                            "boardTabs",
                                             "assistant",
                                             "docker",
                                             "boardEdit",
@@ -6304,6 +7436,170 @@
                                       "required": [
                                         "type",
                                         "boardId"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "type": {
+                                          "type": "string",
+                                          "const": "widget"
+                                        },
+                                        "id": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 255
+                                        },
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "stats",
+                                            "metricGraph",
+                                            "clock",
+                                            "weather",
+                                            "airQuality",
+                                            "countdown",
+                                            "timer",
+                                            "app",
+                                            "iframe",
+                                            "video",
+                                            "notebook",
+                                            "anchorNote",
+                                            "dnsHoleSummary",
+                                            "dnsHoleControls",
+                                            "smartHome-entityState",
+                                            "smartHome-executeAutomation",
+                                            "smartHome-controls",
+                                            "stockPrice",
+                                            "mediaServer",
+                                            "calendar",
+                                            "downloads",
+                                            "mediaRequests-requestList",
+                                            "mediaRequests-requestStats",
+                                            "mediaTranscoding",
+                                            "mediaMissing",
+                                            "minecraftServerStatus",
+                                            "networkControllerSummary",
+                                            "networkControllerStatus",
+                                            "rssFeed",
+                                            "bookmarks",
+                                            "indexerManager",
+                                            "healthMonitoring",
+                                            "releases",
+                                            "mediaReleases",
+                                            "dockerContainers",
+                                            "firewall",
+                                            "notifications",
+                                            "systemResources",
+                                            "coolify",
+                                            "systemDisks",
+                                            "timetable",
+                                            "immich-serverStats",
+                                            "immich-albumCarousel",
+                                            "paperlessNgx",
+                                            "thingport-libraryStats",
+                                            "thingport-models",
+                                            "thingport-featuredModel",
+                                            "thingport-activityHeatmap",
+                                            "patchmon",
+                                            "bazarr",
+                                            "tracearr",
+                                            "speedtestTracker",
+                                            "uptimeKuma",
+                                            "audioStats",
+                                            "umami",
+                                            "vpn",
+                                            "archiveTeamWarrior",
+                                            "ups",
+                                            "beszelSystemTable",
+                                            "beszelSystemGrid",
+                                            "beszelAlerts",
+                                            "beszelSystemStats",
+                                            "traefik",
+                                            "customApi",
+                                            "assistant",
+                                            "wud",
+                                            "llamacpp",
+                                            "wazuh"
+                                          ]
+                                        },
+                                        "options": {
+                                          "type": "object",
+                                          "propertyNames": {
+                                            "type": "string"
+                                          },
+                                          "additionalProperties": {}
+                                        },
+                                        "integrationIds": {
+                                          "maxItems": 100,
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 255
+                                          }
+                                        },
+                                        "advancedOptions": {
+                                          "type": "object",
+                                          "properties": {
+                                            "title": {
+                                              "default": null,
+                                              "anyOf": [
+                                                {
+                                                  "type": "string",
+                                                  "maxLength": 64
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            },
+                                            "customCssClasses": {
+                                              "default": [],
+                                              "type": "array",
+                                              "items": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "borderColor": {
+                                              "default": "",
+                                              "type": "string"
+                                            }
+                                          }
+                                        },
+                                        "size": {
+                                          "default": {
+                                            "width": 2,
+                                            "height": 2
+                                          },
+                                          "type": "object",
+                                          "properties": {
+                                            "width": {
+                                              "type": "integer",
+                                              "minimum": 1,
+                                              "maximum": 12
+                                            },
+                                            "height": {
+                                              "type": "integer",
+                                              "minimum": 1,
+                                              "maximum": 12
+                                            }
+                                          },
+                                          "required": [
+                                            "width",
+                                            "height"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      },
+                                      "required": [
+                                        "type",
+                                        "id",
+                                        "kind",
+                                        "options",
+                                        "integrationIds",
+                                        "advancedOptions"
                                       ],
                                       "additionalProperties": false
                                     }
@@ -6330,6 +7626,7 @@
                                             "search",
                                             "home",
                                             "boardSwitcher",
+                                            "boardTabs",
                                             "assistant",
                                             "docker",
                                             "boardEdit",
@@ -6362,6 +7659,170 @@
                                       "required": [
                                         "type",
                                         "boardId"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "type": {
+                                          "type": "string",
+                                          "const": "widget"
+                                        },
+                                        "id": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 255
+                                        },
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "stats",
+                                            "metricGraph",
+                                            "clock",
+                                            "weather",
+                                            "airQuality",
+                                            "countdown",
+                                            "timer",
+                                            "app",
+                                            "iframe",
+                                            "video",
+                                            "notebook",
+                                            "anchorNote",
+                                            "dnsHoleSummary",
+                                            "dnsHoleControls",
+                                            "smartHome-entityState",
+                                            "smartHome-executeAutomation",
+                                            "smartHome-controls",
+                                            "stockPrice",
+                                            "mediaServer",
+                                            "calendar",
+                                            "downloads",
+                                            "mediaRequests-requestList",
+                                            "mediaRequests-requestStats",
+                                            "mediaTranscoding",
+                                            "mediaMissing",
+                                            "minecraftServerStatus",
+                                            "networkControllerSummary",
+                                            "networkControllerStatus",
+                                            "rssFeed",
+                                            "bookmarks",
+                                            "indexerManager",
+                                            "healthMonitoring",
+                                            "releases",
+                                            "mediaReleases",
+                                            "dockerContainers",
+                                            "firewall",
+                                            "notifications",
+                                            "systemResources",
+                                            "coolify",
+                                            "systemDisks",
+                                            "timetable",
+                                            "immich-serverStats",
+                                            "immich-albumCarousel",
+                                            "paperlessNgx",
+                                            "thingport-libraryStats",
+                                            "thingport-models",
+                                            "thingport-featuredModel",
+                                            "thingport-activityHeatmap",
+                                            "patchmon",
+                                            "bazarr",
+                                            "tracearr",
+                                            "speedtestTracker",
+                                            "uptimeKuma",
+                                            "audioStats",
+                                            "umami",
+                                            "vpn",
+                                            "archiveTeamWarrior",
+                                            "ups",
+                                            "beszelSystemTable",
+                                            "beszelSystemGrid",
+                                            "beszelAlerts",
+                                            "beszelSystemStats",
+                                            "traefik",
+                                            "customApi",
+                                            "assistant",
+                                            "wud",
+                                            "llamacpp",
+                                            "wazuh"
+                                          ]
+                                        },
+                                        "options": {
+                                          "type": "object",
+                                          "propertyNames": {
+                                            "type": "string"
+                                          },
+                                          "additionalProperties": {}
+                                        },
+                                        "integrationIds": {
+                                          "maxItems": 100,
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 255
+                                          }
+                                        },
+                                        "advancedOptions": {
+                                          "type": "object",
+                                          "properties": {
+                                            "title": {
+                                              "default": null,
+                                              "anyOf": [
+                                                {
+                                                  "type": "string",
+                                                  "maxLength": 64
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            },
+                                            "customCssClasses": {
+                                              "default": [],
+                                              "type": "array",
+                                              "items": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "borderColor": {
+                                              "default": "",
+                                              "type": "string"
+                                            }
+                                          }
+                                        },
+                                        "size": {
+                                          "default": {
+                                            "width": 2,
+                                            "height": 2
+                                          },
+                                          "type": "object",
+                                          "properties": {
+                                            "width": {
+                                              "type": "integer",
+                                              "minimum": 1,
+                                              "maximum": 12
+                                            },
+                                            "height": {
+                                              "type": "integer",
+                                              "minimum": 1,
+                                              "maximum": 12
+                                            }
+                                          },
+                                          "required": [
+                                            "width",
+                                            "height"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      },
+                                      "required": [
+                                        "type",
+                                        "id",
+                                        "kind",
+                                        "options",
+                                        "integrationIds",
+                                        "advancedOptions"
                                       ],
                                       "additionalProperties": false
                                     }
@@ -6388,6 +7849,7 @@
                                             "search",
                                             "home",
                                             "boardSwitcher",
+                                            "boardTabs",
                                             "assistant",
                                             "docker",
                                             "boardEdit",
@@ -6420,6 +7882,170 @@
                                       "required": [
                                         "type",
                                         "boardId"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "type": {
+                                          "type": "string",
+                                          "const": "widget"
+                                        },
+                                        "id": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 255
+                                        },
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "stats",
+                                            "metricGraph",
+                                            "clock",
+                                            "weather",
+                                            "airQuality",
+                                            "countdown",
+                                            "timer",
+                                            "app",
+                                            "iframe",
+                                            "video",
+                                            "notebook",
+                                            "anchorNote",
+                                            "dnsHoleSummary",
+                                            "dnsHoleControls",
+                                            "smartHome-entityState",
+                                            "smartHome-executeAutomation",
+                                            "smartHome-controls",
+                                            "stockPrice",
+                                            "mediaServer",
+                                            "calendar",
+                                            "downloads",
+                                            "mediaRequests-requestList",
+                                            "mediaRequests-requestStats",
+                                            "mediaTranscoding",
+                                            "mediaMissing",
+                                            "minecraftServerStatus",
+                                            "networkControllerSummary",
+                                            "networkControllerStatus",
+                                            "rssFeed",
+                                            "bookmarks",
+                                            "indexerManager",
+                                            "healthMonitoring",
+                                            "releases",
+                                            "mediaReleases",
+                                            "dockerContainers",
+                                            "firewall",
+                                            "notifications",
+                                            "systemResources",
+                                            "coolify",
+                                            "systemDisks",
+                                            "timetable",
+                                            "immich-serverStats",
+                                            "immich-albumCarousel",
+                                            "paperlessNgx",
+                                            "thingport-libraryStats",
+                                            "thingport-models",
+                                            "thingport-featuredModel",
+                                            "thingport-activityHeatmap",
+                                            "patchmon",
+                                            "bazarr",
+                                            "tracearr",
+                                            "speedtestTracker",
+                                            "uptimeKuma",
+                                            "audioStats",
+                                            "umami",
+                                            "vpn",
+                                            "archiveTeamWarrior",
+                                            "ups",
+                                            "beszelSystemTable",
+                                            "beszelSystemGrid",
+                                            "beszelAlerts",
+                                            "beszelSystemStats",
+                                            "traefik",
+                                            "customApi",
+                                            "assistant",
+                                            "wud",
+                                            "llamacpp",
+                                            "wazuh"
+                                          ]
+                                        },
+                                        "options": {
+                                          "type": "object",
+                                          "propertyNames": {
+                                            "type": "string"
+                                          },
+                                          "additionalProperties": {}
+                                        },
+                                        "integrationIds": {
+                                          "maxItems": 100,
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 255
+                                          }
+                                        },
+                                        "advancedOptions": {
+                                          "type": "object",
+                                          "properties": {
+                                            "title": {
+                                              "default": null,
+                                              "anyOf": [
+                                                {
+                                                  "type": "string",
+                                                  "maxLength": 64
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            },
+                                            "customCssClasses": {
+                                              "default": [],
+                                              "type": "array",
+                                              "items": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "borderColor": {
+                                              "default": "",
+                                              "type": "string"
+                                            }
+                                          }
+                                        },
+                                        "size": {
+                                          "default": {
+                                            "width": 2,
+                                            "height": 2
+                                          },
+                                          "type": "object",
+                                          "properties": {
+                                            "width": {
+                                              "type": "integer",
+                                              "minimum": 1,
+                                              "maximum": 12
+                                            },
+                                            "height": {
+                                              "type": "integer",
+                                              "minimum": 1,
+                                              "maximum": 12
+                                            }
+                                          },
+                                          "required": [
+                                            "width",
+                                            "height"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      },
+                                      "required": [
+                                        "type",
+                                        "id",
+                                        "kind",
+                                        "options",
+                                        "integrationIds",
+                                        "advancedOptions"
                                       ],
                                       "additionalProperties": false
                                     }
@@ -6548,6 +8174,720 @@
                         "required": [
                           "version",
                           "visible",
+                          "zones"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "version": {
+                            "type": "number",
+                            "const": 3
+                          },
+                          "visible": {
+                            "type": "boolean"
+                          },
+                          "searchDisplay": {
+                            "type": "string",
+                            "enum": [
+                              "input",
+                              "icon"
+                            ]
+                          },
+                          "logoDisplay": {
+                            "default": "logoAndText",
+                            "type": "string",
+                            "enum": [
+                              "logo",
+                              "logoAndText"
+                            ]
+                          },
+                          "zones": {
+                            "type": "object",
+                            "properties": {
+                              "left": {
+                                "maxItems": 100,
+                                "type": "array",
+                                "items": {
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "type": {
+                                          "type": "string",
+                                          "const": "builtin"
+                                        },
+                                        "id": {
+                                          "type": "string",
+                                          "enum": [
+                                            "logo",
+                                            "search",
+                                            "home",
+                                            "boardSwitcher",
+                                            "boardTabs",
+                                            "assistant",
+                                            "docker",
+                                            "boardEdit",
+                                            "boardSettings",
+                                            "settings",
+                                            "themeToggle",
+                                            "user"
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "type",
+                                        "id"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "type": {
+                                          "type": "string",
+                                          "const": "board"
+                                        },
+                                        "boardId": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 255
+                                        }
+                                      },
+                                      "required": [
+                                        "type",
+                                        "boardId"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "type": {
+                                          "type": "string",
+                                          "const": "widget"
+                                        },
+                                        "id": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 255
+                                        },
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "stats",
+                                            "metricGraph",
+                                            "clock",
+                                            "weather",
+                                            "airQuality",
+                                            "countdown",
+                                            "timer",
+                                            "app",
+                                            "iframe",
+                                            "video",
+                                            "notebook",
+                                            "anchorNote",
+                                            "dnsHoleSummary",
+                                            "dnsHoleControls",
+                                            "smartHome-entityState",
+                                            "smartHome-executeAutomation",
+                                            "smartHome-controls",
+                                            "stockPrice",
+                                            "mediaServer",
+                                            "calendar",
+                                            "downloads",
+                                            "mediaRequests-requestList",
+                                            "mediaRequests-requestStats",
+                                            "mediaTranscoding",
+                                            "mediaMissing",
+                                            "minecraftServerStatus",
+                                            "networkControllerSummary",
+                                            "networkControllerStatus",
+                                            "rssFeed",
+                                            "bookmarks",
+                                            "indexerManager",
+                                            "healthMonitoring",
+                                            "releases",
+                                            "mediaReleases",
+                                            "dockerContainers",
+                                            "firewall",
+                                            "notifications",
+                                            "systemResources",
+                                            "coolify",
+                                            "systemDisks",
+                                            "timetable",
+                                            "immich-serverStats",
+                                            "immich-albumCarousel",
+                                            "paperlessNgx",
+                                            "thingport-libraryStats",
+                                            "thingport-models",
+                                            "thingport-featuredModel",
+                                            "thingport-activityHeatmap",
+                                            "patchmon",
+                                            "bazarr",
+                                            "tracearr",
+                                            "speedtestTracker",
+                                            "uptimeKuma",
+                                            "audioStats",
+                                            "umami",
+                                            "vpn",
+                                            "archiveTeamWarrior",
+                                            "ups",
+                                            "beszelSystemTable",
+                                            "beszelSystemGrid",
+                                            "beszelAlerts",
+                                            "beszelSystemStats",
+                                            "traefik",
+                                            "customApi",
+                                            "assistant",
+                                            "wud",
+                                            "llamacpp",
+                                            "wazuh"
+                                          ]
+                                        },
+                                        "options": {
+                                          "type": "object",
+                                          "propertyNames": {
+                                            "type": "string"
+                                          },
+                                          "additionalProperties": {}
+                                        },
+                                        "integrationIds": {
+                                          "maxItems": 100,
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 255
+                                          }
+                                        },
+                                        "advancedOptions": {
+                                          "type": "object",
+                                          "properties": {
+                                            "title": {
+                                              "default": null,
+                                              "anyOf": [
+                                                {
+                                                  "type": "string",
+                                                  "maxLength": 64
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            },
+                                            "customCssClasses": {
+                                              "default": [],
+                                              "type": "array",
+                                              "items": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "borderColor": {
+                                              "default": "",
+                                              "type": "string"
+                                            }
+                                          }
+                                        },
+                                        "size": {
+                                          "default": {
+                                            "width": 2,
+                                            "height": 2
+                                          },
+                                          "type": "object",
+                                          "properties": {
+                                            "width": {
+                                              "type": "integer",
+                                              "minimum": 1,
+                                              "maximum": 12
+                                            },
+                                            "height": {
+                                              "type": "integer",
+                                              "minimum": 1,
+                                              "maximum": 12
+                                            }
+                                          },
+                                          "required": [
+                                            "width",
+                                            "height"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      },
+                                      "required": [
+                                        "type",
+                                        "id",
+                                        "kind",
+                                        "options",
+                                        "integrationIds",
+                                        "advancedOptions"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  ],
+                                  "type": "object"
+                                }
+                              },
+                              "center": {
+                                "maxItems": 100,
+                                "type": "array",
+                                "items": {
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "type": {
+                                          "type": "string",
+                                          "const": "builtin"
+                                        },
+                                        "id": {
+                                          "type": "string",
+                                          "enum": [
+                                            "logo",
+                                            "search",
+                                            "home",
+                                            "boardSwitcher",
+                                            "boardTabs",
+                                            "assistant",
+                                            "docker",
+                                            "boardEdit",
+                                            "boardSettings",
+                                            "settings",
+                                            "themeToggle",
+                                            "user"
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "type",
+                                        "id"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "type": {
+                                          "type": "string",
+                                          "const": "board"
+                                        },
+                                        "boardId": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 255
+                                        }
+                                      },
+                                      "required": [
+                                        "type",
+                                        "boardId"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "type": {
+                                          "type": "string",
+                                          "const": "widget"
+                                        },
+                                        "id": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 255
+                                        },
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "stats",
+                                            "metricGraph",
+                                            "clock",
+                                            "weather",
+                                            "airQuality",
+                                            "countdown",
+                                            "timer",
+                                            "app",
+                                            "iframe",
+                                            "video",
+                                            "notebook",
+                                            "anchorNote",
+                                            "dnsHoleSummary",
+                                            "dnsHoleControls",
+                                            "smartHome-entityState",
+                                            "smartHome-executeAutomation",
+                                            "smartHome-controls",
+                                            "stockPrice",
+                                            "mediaServer",
+                                            "calendar",
+                                            "downloads",
+                                            "mediaRequests-requestList",
+                                            "mediaRequests-requestStats",
+                                            "mediaTranscoding",
+                                            "mediaMissing",
+                                            "minecraftServerStatus",
+                                            "networkControllerSummary",
+                                            "networkControllerStatus",
+                                            "rssFeed",
+                                            "bookmarks",
+                                            "indexerManager",
+                                            "healthMonitoring",
+                                            "releases",
+                                            "mediaReleases",
+                                            "dockerContainers",
+                                            "firewall",
+                                            "notifications",
+                                            "systemResources",
+                                            "coolify",
+                                            "systemDisks",
+                                            "timetable",
+                                            "immich-serverStats",
+                                            "immich-albumCarousel",
+                                            "paperlessNgx",
+                                            "thingport-libraryStats",
+                                            "thingport-models",
+                                            "thingport-featuredModel",
+                                            "thingport-activityHeatmap",
+                                            "patchmon",
+                                            "bazarr",
+                                            "tracearr",
+                                            "speedtestTracker",
+                                            "uptimeKuma",
+                                            "audioStats",
+                                            "umami",
+                                            "vpn",
+                                            "archiveTeamWarrior",
+                                            "ups",
+                                            "beszelSystemTable",
+                                            "beszelSystemGrid",
+                                            "beszelAlerts",
+                                            "beszelSystemStats",
+                                            "traefik",
+                                            "customApi",
+                                            "assistant",
+                                            "wud",
+                                            "llamacpp",
+                                            "wazuh"
+                                          ]
+                                        },
+                                        "options": {
+                                          "type": "object",
+                                          "propertyNames": {
+                                            "type": "string"
+                                          },
+                                          "additionalProperties": {}
+                                        },
+                                        "integrationIds": {
+                                          "maxItems": 100,
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 255
+                                          }
+                                        },
+                                        "advancedOptions": {
+                                          "type": "object",
+                                          "properties": {
+                                            "title": {
+                                              "default": null,
+                                              "anyOf": [
+                                                {
+                                                  "type": "string",
+                                                  "maxLength": 64
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            },
+                                            "customCssClasses": {
+                                              "default": [],
+                                              "type": "array",
+                                              "items": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "borderColor": {
+                                              "default": "",
+                                              "type": "string"
+                                            }
+                                          }
+                                        },
+                                        "size": {
+                                          "default": {
+                                            "width": 2,
+                                            "height": 2
+                                          },
+                                          "type": "object",
+                                          "properties": {
+                                            "width": {
+                                              "type": "integer",
+                                              "minimum": 1,
+                                              "maximum": 12
+                                            },
+                                            "height": {
+                                              "type": "integer",
+                                              "minimum": 1,
+                                              "maximum": 12
+                                            }
+                                          },
+                                          "required": [
+                                            "width",
+                                            "height"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      },
+                                      "required": [
+                                        "type",
+                                        "id",
+                                        "kind",
+                                        "options",
+                                        "integrationIds",
+                                        "advancedOptions"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  ],
+                                  "type": "object"
+                                }
+                              },
+                              "right": {
+                                "maxItems": 100,
+                                "type": "array",
+                                "items": {
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "type": {
+                                          "type": "string",
+                                          "const": "builtin"
+                                        },
+                                        "id": {
+                                          "type": "string",
+                                          "enum": [
+                                            "logo",
+                                            "search",
+                                            "home",
+                                            "boardSwitcher",
+                                            "boardTabs",
+                                            "assistant",
+                                            "docker",
+                                            "boardEdit",
+                                            "boardSettings",
+                                            "settings",
+                                            "themeToggle",
+                                            "user"
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "type",
+                                        "id"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "type": {
+                                          "type": "string",
+                                          "const": "board"
+                                        },
+                                        "boardId": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 255
+                                        }
+                                      },
+                                      "required": [
+                                        "type",
+                                        "boardId"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "type": {
+                                          "type": "string",
+                                          "const": "widget"
+                                        },
+                                        "id": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 255
+                                        },
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "stats",
+                                            "metricGraph",
+                                            "clock",
+                                            "weather",
+                                            "airQuality",
+                                            "countdown",
+                                            "timer",
+                                            "app",
+                                            "iframe",
+                                            "video",
+                                            "notebook",
+                                            "anchorNote",
+                                            "dnsHoleSummary",
+                                            "dnsHoleControls",
+                                            "smartHome-entityState",
+                                            "smartHome-executeAutomation",
+                                            "smartHome-controls",
+                                            "stockPrice",
+                                            "mediaServer",
+                                            "calendar",
+                                            "downloads",
+                                            "mediaRequests-requestList",
+                                            "mediaRequests-requestStats",
+                                            "mediaTranscoding",
+                                            "mediaMissing",
+                                            "minecraftServerStatus",
+                                            "networkControllerSummary",
+                                            "networkControllerStatus",
+                                            "rssFeed",
+                                            "bookmarks",
+                                            "indexerManager",
+                                            "healthMonitoring",
+                                            "releases",
+                                            "mediaReleases",
+                                            "dockerContainers",
+                                            "firewall",
+                                            "notifications",
+                                            "systemResources",
+                                            "coolify",
+                                            "systemDisks",
+                                            "timetable",
+                                            "immich-serverStats",
+                                            "immich-albumCarousel",
+                                            "paperlessNgx",
+                                            "thingport-libraryStats",
+                                            "thingport-models",
+                                            "thingport-featuredModel",
+                                            "thingport-activityHeatmap",
+                                            "patchmon",
+                                            "bazarr",
+                                            "tracearr",
+                                            "speedtestTracker",
+                                            "uptimeKuma",
+                                            "audioStats",
+                                            "umami",
+                                            "vpn",
+                                            "archiveTeamWarrior",
+                                            "ups",
+                                            "beszelSystemTable",
+                                            "beszelSystemGrid",
+                                            "beszelAlerts",
+                                            "beszelSystemStats",
+                                            "traefik",
+                                            "customApi",
+                                            "assistant",
+                                            "wud",
+                                            "llamacpp",
+                                            "wazuh"
+                                          ]
+                                        },
+                                        "options": {
+                                          "type": "object",
+                                          "propertyNames": {
+                                            "type": "string"
+                                          },
+                                          "additionalProperties": {}
+                                        },
+                                        "integrationIds": {
+                                          "maxItems": 100,
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 255
+                                          }
+                                        },
+                                        "advancedOptions": {
+                                          "type": "object",
+                                          "properties": {
+                                            "title": {
+                                              "default": null,
+                                              "anyOf": [
+                                                {
+                                                  "type": "string",
+                                                  "maxLength": 64
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            },
+                                            "customCssClasses": {
+                                              "default": [],
+                                              "type": "array",
+                                              "items": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "borderColor": {
+                                              "default": "",
+                                              "type": "string"
+                                            }
+                                          }
+                                        },
+                                        "size": {
+                                          "default": {
+                                            "width": 2,
+                                            "height": 2
+                                          },
+                                          "type": "object",
+                                          "properties": {
+                                            "width": {
+                                              "type": "integer",
+                                              "minimum": 1,
+                                              "maximum": 12
+                                            },
+                                            "height": {
+                                              "type": "integer",
+                                              "minimum": 1,
+                                              "maximum": 12
+                                            }
+                                          },
+                                          "required": [
+                                            "width",
+                                            "height"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      },
+                                      "required": [
+                                        "type",
+                                        "id",
+                                        "kind",
+                                        "options",
+                                        "integrationIds",
+                                        "advancedOptions"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  ],
+                                  "type": "object"
+                                }
+                              }
+                            },
+                            "required": [
+                              "left",
+                              "center",
+                              "right"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "version",
+                          "visible",
+                          "searchDisplay",
                           "zones"
                         ],
                         "additionalProperties": false
@@ -7140,6 +9480,7 @@
                       "jellystat",
                       "scrutiny",
                       "tubearchivist",
+                      "youtarr",
                       "frigate",
                       "komga",
                       "netalertx",
@@ -7154,11 +9495,13 @@
                       "stash",
                       "prometheus",
                       "plantit",
+                      "yuvomi",
                       "netdata",
                       "fileflows",
                       "trilium",
                       "tandoor",
                       "spoolman",
+                      "freshrss",
                       "miniflux",
                       "maintainerr",
                       "linkwarden",
@@ -7192,6 +9535,7 @@
                       "adGuardHome",
                       "technitiumDns",
                       "homeAssistant",
+                      "homey",
                       "openmediavault",
                       "dashDot",
                       "glances",
@@ -7200,11 +9544,13 @@
                       "nextcloud",
                       "unifiController",
                       "opnsense",
+                      "pfsense",
                       "ntfy",
                       "gotify",
                       "ical",
                       "anchor",
                       "truenas",
+                      "recasaos",
                       "synology",
                       "unraid",
                       "coolify",
@@ -7225,6 +9571,7 @@
                       "archiveTeamWarrior",
                       "wazuh",
                       "wud",
+                      "dockhand",
                       "llamacpp",
                       "mock"
                     ]
@@ -7317,6 +9664,7 @@
                             "jellystat",
                             "scrutiny",
                             "tubearchivist",
+                            "youtarr",
                             "frigate",
                             "komga",
                             "netalertx",
@@ -7331,11 +9679,13 @@
                             "stash",
                             "prometheus",
                             "plantit",
+                            "yuvomi",
                             "netdata",
                             "fileflows",
                             "trilium",
                             "tandoor",
                             "spoolman",
+                            "freshrss",
                             "miniflux",
                             "maintainerr",
                             "linkwarden",
@@ -7369,6 +9719,7 @@
                             "adGuardHome",
                             "technitiumDns",
                             "homeAssistant",
+                            "homey",
                             "openmediavault",
                             "dashDot",
                             "glances",
@@ -7377,11 +9728,13 @@
                             "nextcloud",
                             "unifiController",
                             "opnsense",
+                            "pfsense",
                             "ntfy",
                             "gotify",
                             "ical",
                             "anchor",
                             "truenas",
+                            "recasaos",
                             "synology",
                             "unraid",
                             "coolify",
@@ -7402,6 +9755,7 @@
                             "archiveTeamWarrior",
                             "wazuh",
                             "wud",
+                            "dockhand",
                             "llamacpp",
                             "mock"
                           ]
@@ -7541,7 +9895,10 @@
                             "request",
                             "statusCode",
                             "parse",
-                            "unknown"
+                            "credentialVerificationUnavailable",
+                            "unknown",
+                            "openmediavault",
+                            "frigate"
                           ]
                         }
                       },
@@ -7864,6 +10221,50 @@
           "issues": []
         }
       },
+      "error.CONFLICT": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "description": "The error message",
+            "example": "Conflict"
+          },
+          "code": {
+            "type": "string",
+            "description": "The error code",
+            "example": "CONFLICT"
+          },
+          "issues": {
+            "description": "An array of issues that were responsible for the error",
+            "example": [],
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "message"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "message",
+          "code"
+        ],
+        "additionalProperties": false,
+        "title": "Conflict error (409)",
+        "description": "The error information",
+        "example": {
+          "code": "CONFLICT",
+          "message": "Conflict",
+          "issues": []
+        }
+      },
       "UserPreferences": {
         "type": "object",
         "properties": {
@@ -7934,7 +10335,7 @@
             "properties": {
               "version": {
                 "type": "number",
-                "const": 3
+                "const": 4
               },
               "visible": {
                 "type": "boolean"
@@ -7952,6 +10353,15 @@
                 "enum": [
                   "logo",
                   "logoAndText"
+                ]
+              },
+              "tabsDisplay": {
+                "default": "compact",
+                "type": "string",
+                "enum": [
+                  "wide",
+                  "compact",
+                  "indicator"
                 ]
               },
               "zones": {
@@ -7976,6 +10386,7 @@
                                 "search",
                                 "home",
                                 "boardSwitcher",
+                                "boardTabs",
                                 "assistant",
                                 "docker",
                                 "boardEdit",
@@ -8008,6 +10419,177 @@
                           "required": [
                             "type",
                             "boardId"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "const": "widget"
+                            },
+                            "id": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 255
+                            },
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "stats",
+                                "metricGraph",
+                                "clock",
+                                "weather",
+                                "airQuality",
+                                "countdown",
+                                "timer",
+                                "app",
+                                "iframe",
+                                "video",
+                                "notebook",
+                                "anchorNote",
+                                "dnsHoleSummary",
+                                "dnsHoleControls",
+                                "smartHome-entityState",
+                                "smartHome-executeAutomation",
+                                "smartHome-controls",
+                                "stockPrice",
+                                "mediaServer",
+                                "calendar",
+                                "downloads",
+                                "mediaRequests-requestList",
+                                "mediaRequests-requestStats",
+                                "mediaTranscoding",
+                                "mediaMissing",
+                                "minecraftServerStatus",
+                                "networkControllerSummary",
+                                "networkControllerStatus",
+                                "rssFeed",
+                                "bookmarks",
+                                "indexerManager",
+                                "healthMonitoring",
+                                "releases",
+                                "mediaReleases",
+                                "dockerContainers",
+                                "firewall",
+                                "notifications",
+                                "systemResources",
+                                "coolify",
+                                "systemDisks",
+                                "timetable",
+                                "immich-serverStats",
+                                "immich-albumCarousel",
+                                "paperlessNgx",
+                                "thingport-libraryStats",
+                                "thingport-models",
+                                "thingport-featuredModel",
+                                "thingport-activityHeatmap",
+                                "patchmon",
+                                "bazarr",
+                                "tracearr",
+                                "speedtestTracker",
+                                "uptimeKuma",
+                                "audioStats",
+                                "umami",
+                                "vpn",
+                                "archiveTeamWarrior",
+                                "ups",
+                                "beszelSystemTable",
+                                "beszelSystemGrid",
+                                "beszelAlerts",
+                                "beszelSystemStats",
+                                "traefik",
+                                "customApi",
+                                "assistant",
+                                "wud",
+                                "llamacpp",
+                                "wazuh"
+                              ]
+                            },
+                            "options": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {}
+                            },
+                            "integrationIds": {
+                              "maxItems": 100,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 255
+                              }
+                            },
+                            "advancedOptions": {
+                              "type": "object",
+                              "properties": {
+                                "title": {
+                                  "default": null,
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "maxLength": 64
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "customCssClasses": {
+                                  "default": [],
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                },
+                                "borderColor": {
+                                  "default": "",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "title",
+                                "customCssClasses",
+                                "borderColor"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "size": {
+                              "default": {
+                                "width": 2,
+                                "height": 2
+                              },
+                              "type": "object",
+                              "properties": {
+                                "width": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 12
+                                },
+                                "height": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 12
+                                }
+                              },
+                              "required": [
+                                "width",
+                                "height"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "id",
+                            "kind",
+                            "options",
+                            "integrationIds",
+                            "advancedOptions",
+                            "size"
                           ],
                           "additionalProperties": false
                         }
@@ -8034,6 +10616,7 @@
                                 "search",
                                 "home",
                                 "boardSwitcher",
+                                "boardTabs",
                                 "assistant",
                                 "docker",
                                 "boardEdit",
@@ -8066,6 +10649,177 @@
                           "required": [
                             "type",
                             "boardId"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "const": "widget"
+                            },
+                            "id": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 255
+                            },
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "stats",
+                                "metricGraph",
+                                "clock",
+                                "weather",
+                                "airQuality",
+                                "countdown",
+                                "timer",
+                                "app",
+                                "iframe",
+                                "video",
+                                "notebook",
+                                "anchorNote",
+                                "dnsHoleSummary",
+                                "dnsHoleControls",
+                                "smartHome-entityState",
+                                "smartHome-executeAutomation",
+                                "smartHome-controls",
+                                "stockPrice",
+                                "mediaServer",
+                                "calendar",
+                                "downloads",
+                                "mediaRequests-requestList",
+                                "mediaRequests-requestStats",
+                                "mediaTranscoding",
+                                "mediaMissing",
+                                "minecraftServerStatus",
+                                "networkControllerSummary",
+                                "networkControllerStatus",
+                                "rssFeed",
+                                "bookmarks",
+                                "indexerManager",
+                                "healthMonitoring",
+                                "releases",
+                                "mediaReleases",
+                                "dockerContainers",
+                                "firewall",
+                                "notifications",
+                                "systemResources",
+                                "coolify",
+                                "systemDisks",
+                                "timetable",
+                                "immich-serverStats",
+                                "immich-albumCarousel",
+                                "paperlessNgx",
+                                "thingport-libraryStats",
+                                "thingport-models",
+                                "thingport-featuredModel",
+                                "thingport-activityHeatmap",
+                                "patchmon",
+                                "bazarr",
+                                "tracearr",
+                                "speedtestTracker",
+                                "uptimeKuma",
+                                "audioStats",
+                                "umami",
+                                "vpn",
+                                "archiveTeamWarrior",
+                                "ups",
+                                "beszelSystemTable",
+                                "beszelSystemGrid",
+                                "beszelAlerts",
+                                "beszelSystemStats",
+                                "traefik",
+                                "customApi",
+                                "assistant",
+                                "wud",
+                                "llamacpp",
+                                "wazuh"
+                              ]
+                            },
+                            "options": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {}
+                            },
+                            "integrationIds": {
+                              "maxItems": 100,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 255
+                              }
+                            },
+                            "advancedOptions": {
+                              "type": "object",
+                              "properties": {
+                                "title": {
+                                  "default": null,
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "maxLength": 64
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "customCssClasses": {
+                                  "default": [],
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                },
+                                "borderColor": {
+                                  "default": "",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "title",
+                                "customCssClasses",
+                                "borderColor"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "size": {
+                              "default": {
+                                "width": 2,
+                                "height": 2
+                              },
+                              "type": "object",
+                              "properties": {
+                                "width": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 12
+                                },
+                                "height": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 12
+                                }
+                              },
+                              "required": [
+                                "width",
+                                "height"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "id",
+                            "kind",
+                            "options",
+                            "integrationIds",
+                            "advancedOptions",
+                            "size"
                           ],
                           "additionalProperties": false
                         }
@@ -8092,6 +10846,7 @@
                                 "search",
                                 "home",
                                 "boardSwitcher",
+                                "boardTabs",
                                 "assistant",
                                 "docker",
                                 "boardEdit",
@@ -8126,6 +10881,177 @@
                             "boardId"
                           ],
                           "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "const": "widget"
+                            },
+                            "id": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 255
+                            },
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "stats",
+                                "metricGraph",
+                                "clock",
+                                "weather",
+                                "airQuality",
+                                "countdown",
+                                "timer",
+                                "app",
+                                "iframe",
+                                "video",
+                                "notebook",
+                                "anchorNote",
+                                "dnsHoleSummary",
+                                "dnsHoleControls",
+                                "smartHome-entityState",
+                                "smartHome-executeAutomation",
+                                "smartHome-controls",
+                                "stockPrice",
+                                "mediaServer",
+                                "calendar",
+                                "downloads",
+                                "mediaRequests-requestList",
+                                "mediaRequests-requestStats",
+                                "mediaTranscoding",
+                                "mediaMissing",
+                                "minecraftServerStatus",
+                                "networkControllerSummary",
+                                "networkControllerStatus",
+                                "rssFeed",
+                                "bookmarks",
+                                "indexerManager",
+                                "healthMonitoring",
+                                "releases",
+                                "mediaReleases",
+                                "dockerContainers",
+                                "firewall",
+                                "notifications",
+                                "systemResources",
+                                "coolify",
+                                "systemDisks",
+                                "timetable",
+                                "immich-serverStats",
+                                "immich-albumCarousel",
+                                "paperlessNgx",
+                                "thingport-libraryStats",
+                                "thingport-models",
+                                "thingport-featuredModel",
+                                "thingport-activityHeatmap",
+                                "patchmon",
+                                "bazarr",
+                                "tracearr",
+                                "speedtestTracker",
+                                "uptimeKuma",
+                                "audioStats",
+                                "umami",
+                                "vpn",
+                                "archiveTeamWarrior",
+                                "ups",
+                                "beszelSystemTable",
+                                "beszelSystemGrid",
+                                "beszelAlerts",
+                                "beszelSystemStats",
+                                "traefik",
+                                "customApi",
+                                "assistant",
+                                "wud",
+                                "llamacpp",
+                                "wazuh"
+                              ]
+                            },
+                            "options": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {}
+                            },
+                            "integrationIds": {
+                              "maxItems": 100,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 255
+                              }
+                            },
+                            "advancedOptions": {
+                              "type": "object",
+                              "properties": {
+                                "title": {
+                                  "default": null,
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "maxLength": 64
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "customCssClasses": {
+                                  "default": [],
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                },
+                                "borderColor": {
+                                  "default": "",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "title",
+                                "customCssClasses",
+                                "borderColor"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "size": {
+                              "default": {
+                                "width": 2,
+                                "height": 2
+                              },
+                              "type": "object",
+                              "properties": {
+                                "width": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 12
+                                },
+                                "height": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 12
+                                }
+                              },
+                              "required": [
+                                "width",
+                                "height"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "id",
+                            "kind",
+                            "options",
+                            "integrationIds",
+                            "advancedOptions",
+                            "size"
+                          ],
+                          "additionalProperties": false
                         }
                       ],
                       "type": "object"
@@ -8145,6 +11071,7 @@
               "visible",
               "searchDisplay",
               "logoDisplay",
+              "tabsDisplay",
               "zones"
             ],
             "additionalProperties": false
@@ -8181,10 +11108,11 @@
           "openSearchInNewTab": true,
           "ddgBangs": true,
           "headerPreferences": {
-            "version": 3,
+            "version": 4,
             "visible": true,
             "searchDisplay": "input",
             "logoDisplay": "logoAndText",
+            "tabsDisplay": "compact",
             "zones": {
               "left": [
                 {
@@ -8199,6 +11127,10 @@
                 }
               ],
               "right": [
+                {
+                  "type": "builtin",
+                  "id": "boardTabs"
+                },
                 {
                   "type": "builtin",
                   "id": "boardEdit"

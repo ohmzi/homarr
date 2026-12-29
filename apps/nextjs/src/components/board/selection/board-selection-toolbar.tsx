@@ -13,23 +13,29 @@ import {
   Tooltip,
   UnstyledButton,
 } from "@mantine/core";
-import { IconCheck, IconClipboard, IconCopy, IconFolderShare, IconTrash } from "@tabler/icons-react";
+import { IconCheck, IconClipboard, IconCopy, IconFolderShare, IconFolderSymlink, IconTrash } from "@tabler/icons-react";
 
 import { clientApi } from "@homarr/api/client";
 import { useCurrentLayout, useRequiredBoard } from "@homarr/boards/context";
 import { useEditMode } from "@homarr/boards/edit-mode";
+import type { ItemDestination } from "@homarr/boards/deck";
+import { getDestinationOptions } from "@homarr/boards/deck";
+import { getBoardTabForSection, useBoardTabs } from "@homarr/boards/tabs";
 import { getBoardLaneColumnCount, getRootSectionLane, getWidgetName } from "@homarr/definitions";
+import { useIsModalOpen } from "@homarr/modals";
 import { useI18n } from "@homarr/translation/client";
 import { widgetCatalogIcons } from "@homarr/ui/widget-icons";
 
-import type { EmptySection } from "~/app/[locale]/boards/_types";
+import { useDeckCardTitle } from "~/components/board/sections/deck/use-deck-card-title";
 import { useRegisteredGridEditors } from "~/components/board/sections/grid/grid-editor-registry";
+import { useBoardTabLabel } from "~/components/board/tabs/use-board-tab-label";
 import { useBoardSelection } from "./board-selection-context";
 
 const MAX_AVATARS_DISPLAYED = 5;
 
 export const BoardSelectionToolbar = () => {
   const [isEditMode] = useEditMode();
+  const isModalOpen = useIsModalOpen();
   const {
     selectedItemIds,
     clearSelection,
@@ -37,12 +43,16 @@ export const BoardSelectionToolbar = () => {
     pasteItems,
     removeSelectedItems,
     moveSelectedItemsToSection,
+    moveSelectedItemsToTab,
   } = useBoardSelection();
+  const { tabs, activeTab } = useBoardTabs();
+  const getTabLabel = useBoardTabLabel();
   const board = useRequiredBoard();
   const registeredGridEditors = useRegisteredGridEditors();
   const currentLayoutId = useCurrentLayout();
   const currentLayout = board.layouts.find((layout) => layout.id === currentLayoutId);
   const t = useI18n();
+  const getDeckCardTitle = useDeckCardTitle();
   const tSelection = useI18n("item.selection");
 
   const selectedItems = board.items.filter((item) => selectedItemIds.has(item.id));
@@ -51,7 +61,7 @@ export const BoardSelectionToolbar = () => {
     enabled: hasAppWidgets,
   });
 
-  if (!isEditMode || selectedItemIds.size === 0) return null;
+  if (!isEditMode || isModalOpen || selectedItemIds.size === 0) return null;
 
   const appMap = new Map((selectableApps ?? []).map((app) => [app.id, app]));
 
@@ -88,14 +98,15 @@ export const BoardSelectionToolbar = () => {
   const visibleItems = sortedSelectedItems.slice(0, MAX_AVATARS_DISPLAYED);
   const overflowCount = sortedSelectedItems.length - visibleItems.length;
 
-  const mainCanvasSection = board.sections
-    .filter(
-      (section): section is EmptySection => section.kind === "empty" && getRootSectionLane(section.xOffset) === "main",
-    )
-    .toSorted((sectionA, sectionB) => sectionA.yOffset - sectionB.yOffset)
-    .at(0);
+  const mainCanvasSection = activeTab;
+  const tabTargets = tabs.length > 1 ? tabs : [];
 
-  const placementOptions = [
+  const placementOptions: {
+    value: string;
+    label: string;
+    maxRowCount: number | null | undefined;
+    destination?: ItemDestination;
+  }[] = [
     ...(mainCanvasSection
       ? [
           {
@@ -119,22 +130,31 @@ export const BoardSelectionToolbar = () => {
     }),
     ...board.sections
       .filter((section) => section.kind === "container")
-      .map((section) => ({
-        value: section.id,
-        label: section.options.title.trim() || t("section.container.untitled"),
-        maxRowCount: section.layouts.find((layout) => layout.layoutId === currentLayoutId)?.height,
-      })),
+      .filter(
+        (section) => registeredGridEditors.has(section.id) || getBoardTabForSection(board, currentLayoutId, section.id),
+      )
+      .flatMap((section) => {
+        const label = section.options.title.trim() || t("section.container.untitled");
+        const maxRowCount = section.layouts.find((layout) => layout.layoutId === currentLayoutId)?.height;
+        return getDestinationOptions(board, section.id).map(({ key, destination, card, cardIndex }) => ({
+          value: key,
+          label: card
+            ? t("section.container.deck.target", { container: label, card: getDeckCardTitle(card, cardIndex) })
+            : label,
+          maxRowCount,
+          destination: { ...destination, layoutId: currentLayoutId },
+        }));
+      }),
   ];
 
   return (
     <ActionBar
       opened
       onClose={clearSelection}
-      closeOnEscape
       withBorder
       shadow="xl"
       radius="xl"
-      p="xs"
+      px={{ base: 8, xs: "sm" }}
       position={{ bottom: 28, left: 0, right: 0 }}
       zIndex={1000}
       aria-label={tSelection("summary", { count: sortedSelectedItems.length })}
@@ -152,7 +172,7 @@ export const BoardSelectionToolbar = () => {
         timingFunction: "cubic-bezier(0.4, 0, 0.2, 1)",
       }}
     >
-      <Group gap="xs" wrap="nowrap">
+      <Group gap="xs" justify="center" maw="100%">
         {/* Avatar Group with HoverCard Popover showing all items */}
         <HoverCard position="top" withArrow shadow="xl" radius="md" openDelay={100} closeDelay={200} withinPortal>
           <HoverCard.Target>
@@ -223,10 +243,10 @@ export const BoardSelectionToolbar = () => {
           </HoverCard.Dropdown>
         </HoverCard>
 
-        <ActionBar.Divider />
+        <ActionBar.Divider visibleFrom="xs" />
 
         {/* Actions */}
-        <Group gap="xs" wrap="nowrap" style={{ flexShrink: 0 }}>
+        <Group gap="xs" justify="center" maw="100%">
           <Button
             size="xs"
             variant="light"
@@ -234,10 +254,10 @@ export const BoardSelectionToolbar = () => {
             leftSection={<IconCopy size={15} />}
             onClick={() => void copySelectedItems()}
           >
-            {tSelection("copy")}
+            {t("common.action.copy")}
           </Button>
 
-          <Tooltip label={tSelection("pasteShortcut")} withArrow>
+          <Tooltip label={tSelection("pasteShortcut")} withArrow withinPortal={false}>
             <Button
               size="xs"
               variant="light"
@@ -248,25 +268,57 @@ export const BoardSelectionToolbar = () => {
               {tSelection("paste")}
             </Button>
           </Tooltip>
+        </Group>
 
-          {placementOptions.length > 1 && (
-            <Menu position="top" withArrow shadow="md">
+        <Group gap="xs" justify="center" maw="100%">
+          {(placementOptions.length > 1 || tabTargets.length > 0) && (
+            <Menu position="top" withArrow shadow="md" withinPortal={false}>
               <Menu.Target>
                 <Button size="xs" variant="light" color="primaryColor" leftSection={<IconFolderShare size={15} />}>
                   {tSelection("move")}
                 </Button>
               </Menu.Target>
               <Menu.Dropdown>
-                <Menu.Label>{tSelection("moveTo")}</Menu.Label>
-                {placementOptions.map((opt) => (
-                  <Menu.Item
-                    key={opt.value}
-                    disabled={opt.maxRowCount === undefined}
-                    onClick={() => moveSelectedItemsToSection(opt.value, opt.maxRowCount)}
-                  >
-                    {opt.label}
-                  </Menu.Item>
-                ))}
+                <ScrollArea.Autosize
+                  mah="min(24rem, 60dvh)"
+                  type="auto"
+                  scrollbars="y"
+                  offsetScrollbars="present"
+                  overscrollBehavior="contain"
+                >
+                  <Menu.Label>{tSelection("moveTo")}</Menu.Label>
+                  {placementOptions.map((opt) => (
+                    <Menu.Item
+                      key={opt.value}
+                      disabled={opt.maxRowCount === undefined}
+                      onClick={() =>
+                        moveSelectedItemsToSection(opt.destination ?? { sectionId: opt.value }, opt.maxRowCount)
+                      }
+                    >
+                      {opt.label}
+                    </Menu.Item>
+                  ))}
+                  {tabTargets.length > 0 && (
+                    <>
+                      <Menu.Divider />
+                      <Menu.Label>{tSelection("moveToTab")}</Menu.Label>
+                      {tabTargets.map((tab, index) => (
+                        <Menu.Item
+                          key={tab.id}
+                          leftSection={<IconFolderSymlink size={15} />}
+                          rightSection={
+                            <Text size="xs" c="dimmed">
+                              {index + 1}
+                            </Text>
+                          }
+                          onClick={() => moveSelectedItemsToTab(tab.id)}
+                        >
+                          {getTabLabel(tab)}
+                        </Menu.Item>
+                      ))}
+                    </>
+                  )}
+                </ScrollArea.Autosize>
               </Menu.Dropdown>
             </Menu>
           )}
@@ -278,10 +330,10 @@ export const BoardSelectionToolbar = () => {
             leftSection={<IconTrash size={15} />}
             onClick={removeSelectedItems}
           >
-            {tSelection("delete")}
+            {t("common.action.delete")}
           </Button>
 
-          <Tooltip label={tSelection("clearShortcut")} withArrow>
+          <Tooltip label={tSelection("clearShortcut")} withArrow withinPortal={false}>
             <ActionBar.CloseButton size="sm" variant="subtle" aria-label={tSelection("clear")} />
           </Tooltip>
         </Group>

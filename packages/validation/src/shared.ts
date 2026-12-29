@@ -2,6 +2,7 @@ import { z } from "zod/v4";
 
 import { integrationKinds, widgetKinds } from "@homarr/definitions";
 
+import { containerDeckOptionsSchema } from "./container-deck";
 import { zodEnumFromArray } from "./enums";
 
 export const integrationSchema = z.object({
@@ -21,8 +22,10 @@ export const itemAdvancedOptionsSchema = z.object({
 
 export type BoardItemAdvancedOptions = z.infer<typeof itemAdvancedOptionsSchema>;
 
-const gridOffsetSchema = z.number().int().min(0).max(32767);
-const gridSizeSchema = z.number().int().min(1).max(32767);
+export const boardGridCoordinateLimit = 32767;
+
+const gridOffsetSchema = z.number().int().min(0).max(boardGridCoordinateLimit);
+const gridSizeSchema = z.number().int().min(1).max(boardGridCoordinateLimit);
 
 export const sharedItemSchema = z.object({
   id: z.string(),
@@ -47,12 +50,33 @@ export const commonItemSchema = z
   })
   .and(sharedItemSchema);
 
+export const boardTabNameSchema = z.string().trim().max(32);
+
 const emptySectionSchema = z.object({
   id: z.string(),
   kind: z.literal("empty"),
   yOffset: z.number().int(),
   xOffset: z.number().int(),
+  name: boardTabNameSchema.nullish(),
 });
+
+export const containerAutoExpandOptionsDefaults = {
+  enabled: false,
+  itemId: null as string | null,
+  inactiveDisplay: "collapsed" as "collapsed" | "hidden",
+  fitToContent: false,
+} as const;
+
+export const containerAutoExpandOptionsSchema = z
+  .object({
+    enabled: z.boolean().default(containerAutoExpandOptionsDefaults.enabled),
+    itemId: z.string().nullable().default(containerAutoExpandOptionsDefaults.itemId),
+    inactiveDisplay: z.enum(["collapsed", "hidden"]).default(containerAutoExpandOptionsDefaults.inactiveDisplay),
+    fitToContent: z.boolean().default(containerAutoExpandOptionsDefaults.fitToContent),
+  })
+  .default(containerAutoExpandOptionsDefaults);
+
+export type ContainerAutoExpandOptions = z.infer<typeof containerAutoExpandOptionsSchema>;
 
 export const containerSectionOptionsDefaults = {
   title: "",
@@ -62,6 +86,7 @@ export const containerSectionOptionsDefaults = {
   collapsible: false,
   showOpenAll: false,
   scrollable: false,
+  autoExpand: containerAutoExpandOptionsDefaults,
 } as const;
 
 export const containerSectionOptionsSchema = z
@@ -73,6 +98,8 @@ export const containerSectionOptionsSchema = z
     collapsible: z.boolean().default(containerSectionOptionsDefaults.collapsible),
     showOpenAll: z.boolean().default(containerSectionOptionsDefaults.showOpenAll),
     scrollable: z.boolean().default(containerSectionOptionsDefaults.scrollable),
+    smart: containerDeckOptionsSchema.optional(),
+    autoExpand: containerAutoExpandOptionsSchema,
   })
   .default(containerSectionOptionsDefaults);
 

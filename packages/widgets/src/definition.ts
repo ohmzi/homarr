@@ -111,6 +111,7 @@ export const createWidgetDefinition = <TKind extends WidgetKind, TDefinition ext
 export interface WidgetDefinition {
   icon: TablerIcon;
   supportsAdvancedFocus?: boolean;
+  supportsInlineEditing?: boolean;
   /** Start the browser runtime on first visibility, then retain its state offscreen. */
   deferUntilVisible?: boolean;
   queryKey?: QueryKey;
@@ -134,6 +135,7 @@ export interface WidgetDefinition {
     >
   >;
   contextActions?: (props: WidgetContextActionProps) => WidgetContextMenuAction[];
+  activitySignal?: (data: unknown) => boolean;
 }
 
 export const supportsAdvancedFocus = (definition: object) =>
@@ -177,17 +179,19 @@ export const widgetQueryValueEquals = (left: unknown, right: unknown) => hashKey
 export interface WidgetProps<TKind extends WidgetKind> {
   options: inferOptionsFromCreator<WidgetOptionsRecordOf<TKind>>;
   integrationIds: string[];
-  itemId: string | undefined; // undefined when in preview mode
+  itemId: string | undefined;
 }
 
 export type WidgetComponentProps<TKind extends WidgetKind> = WidgetProps<TKind> & {
-  boardId: string | undefined; // undefined when in preview mode
+  boardId: string | undefined;
+  isPreview?: boolean;
   isEditMode: boolean;
   displayMode?: "compact" | "advanced";
   setOptions: ({ newOptions }: { newOptions: Partial<inferOptionsFromCreator<WidgetOptionsRecordOf<TKind>>> }) => void;
   width: number;
   height: number;
   displayScale?: number;
+  openAdvancedView?: () => void;
   widgetRuntimeRef?: WidgetRuntimeRef;
   widgetStateRef?: React.MutableRefObject<Record<string, unknown> | null>;
   removeItem?: () => void;

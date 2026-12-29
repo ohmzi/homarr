@@ -13,7 +13,6 @@ import {
   Button,
   Checkbox,
   Code,
-  ColorSwatch,
   CopyButton,
   Fieldset,
   Group,
@@ -41,7 +40,6 @@ import {
   IconArrowLeft,
   IconArrowRight,
   IconBrandDocker,
-  IconBorderRadius,
   IconCheck,
   IconCode,
   IconCopy,
@@ -64,13 +62,14 @@ import {
   IconX,
 } from "@tabler/icons-react";
 
-import { clientApi } from "@homarr/api/client";
+import { clientApi, fetchApi } from "@homarr/api/client";
 import type { RouterOutputs } from "@homarr/api";
 import { revalidatePathActionAsync } from "@homarr/common/client";
 import type {
   ColorScheme,
   IntegrationKind,
   IntegrationSecretKind,
+  ThemeId,
   UrlTemplateMode,
   WidgetKind,
 } from "@homarr/definitions";
@@ -79,32 +78,29 @@ import {
   buildIntegrationUrl,
   getAllSecretKindOptions,
   getDefaultWidgetConfig,
+  getDockerIntegrationSuggestion,
   getIntegrationApiKeyUrl,
   getIntegrationDefaultUrl,
   getIntegrationDocumentationUrl,
   getIntegrationName,
   getWidgetKindsForIntegration,
   generalWidgets,
+  isLlamaCppKeyOverHttp,
+  isThemeId,
+  themeNames,
 } from "@homarr/definitions";
 import { showErrorNotification, showSuccessNotification, showWarningNotification } from "@homarr/notifications";
 import type { SupportedLanguage } from "@homarr/translation";
 import { useCurrentLocale, useI18n } from "@homarr/translation/client";
-import type { CornerStyle } from "@homarr/ui";
-import {
-  BoardColorInput,
-  ColorSchemeCombobox,
-  CornerStylePicker,
-  cornerStyleValues,
-  IntegrationAvatar,
-  LanguageCombobox,
-  Link,
-} from "@homarr/ui";
+import { ColorSchemeCombobox, IntegrationAvatar, LanguageCombobox, Link } from "@homarr/ui";
 import { IntegrationMultiSelectGrid } from "@homarr/ui/integration-select-grid";
+import { ThemeSelect } from "@homarr/ui/theme-select";
 
 import type { OnboardingStudioProps } from "./types";
 import { getBoardValidationErrors } from "./board-validation";
 import { OnboardingBackdrop } from "./onboarding-backdrop";
 import { OnboardingWordmark } from "./onboarding-wordmark";
+import { useSetupBoardDraft, useSetupDraftValue } from "./setup-draft";
 import { OnboardingFloatingControl, ServiceUrlTemplate } from "./service-url-template";
 import { useOnboardingSounds } from "./use-onboarding-sounds";
 import {
@@ -153,21 +149,27 @@ const sectionDefinitions = [
   { id: "review", icon: IconCheck },
 ] as const;
 
-const initialPrimaryColor = "#fa5252";
-const initialSecondaryColor = "#fd7e14";
 const emptyDiscoveredIntegrations: DockerDiscoveryData["integrations"] = [];
 const emptyDiscoveredApps: DockerDiscoveryData["apps"] = [];
+
+const recoverFinish = (outcome: "alreadyComplete" | "unconfirmed" | number) => {
+  const url = new URL(window.location.href);
+  url.searchParams.set("setupRecovery", String(outcome));
+  window.location.replace(url);
+};
 
 export const SetupStudio = ({ environment, assistantConfiguration }: OnboardingStudioProps) => {
   const t = useI18n("init.studio");
   const tCommon = useI18n("common.action");
+  const tConnectionError = useI18n("integration.testConnection.error");
   const currentLocale = useCurrentLocale();
   const { colorScheme, setColorScheme } = useMantineColorScheme();
   const sounds = useOnboardingSounds();
   const [activeSection, setActiveSection] = useState<StudioSection>("essentials");
   const [incompleteConnectionConfirmationOpened, setIncompleteConnectionConfirmationOpened] = useState(false);
   const [sectionAfterSkipping, setSectionAfterSkipping] = useState<StudioSection>("board");
-  const [selectedLocale, setSelectedLocale] = useState(currentLocale);
+  const [selectedLocale, setSelectedLocale, localeWriteFailed] = useSetupDraftValue("locale", currentLocale);
+  const [themeId, setThemeId, themeWriteFailed] = useSetupDraftValue("themeId", "default");
   const [serverOrigin, setServerOrigin] = useState(environment.serverOrigin);
   const [urlMode, setUrlMode] = useState<UrlTemplateMode>("hostPort");
   const [serverAddressEdited, setServerAddressEdited] = useState(false);
@@ -176,7 +178,7 @@ export const SetupStudio = ({ environment, assistantConfiguration }: OnboardingS
     normalizeServiceUrl(serverOrigin) !== null &&
     normalizeServiceUrl(buildIntegrationUrl("sonarr", serverOrigin, urlMode)) !== null;
   const serverAddressReviewed = serverAddressValid && (serverAddressEdited || serverAddressConfirmed);
-  const [analyticsEnabled, setAnalyticsEnabled] = useState(true);
+  const [analyticsEnabled, setAnalyticsEnabled, analyticsWriteFailed] = useSetupDraftValue("analyticsEnabled", true);
   const [selectedKinds, setSelectedKinds] = useState<IntegrationKind[]>([]);
   const [selectedIntegrationSourceIds, setSelectedIntegrationSourceIds] = useState<string[]>([]);
   const [drafts, setDrafts] = useState<IntegrationDraft[]>([]);
@@ -184,19 +186,13 @@ export const SetupStudio = ({ environment, assistantConfiguration }: OnboardingS
   const [appUrlOverrides, setAppUrlOverrides] = useState<Record<string, string>>({});
   const hasSelectedServices =
     selectedKinds.length > 0 || selectedIntegrationSourceIds.length > 0 || selectedAppIds.length > 0;
-  const initialBoard =
-    environment.initialBoard ?? (environment.availableBoards.length === 1 ? environment.availableBoards[0] : null);
-  const [selectedBoardId, setSelectedBoardId] = useState<string | null>(initialBoard?.id ?? null);
-  const [boardName, setBoardName] = useState(initialBoard?.name ?? "dashboard");
-  const [primaryColor, setPrimaryColor] = useState(initialPrimaryColor);
-  const [secondaryColor, setSecondaryColor] = useState(initialSecondaryColor);
-  const [itemRadius, setItemRadius] = useState<CornerStyle>("lg");
-  const [columnCount, setColumnCount] = useState(10);
-  const [leftSidebar, setLeftSidebar] = useState(false);
-  const [rightSidebar, setRightSidebar] = useState(false);
+  const { board, boardName, setBoardName, updateBoard, boardWriteFailed } = useSetupBoardDraft(environment);
+  const draftWriteFailed = localeWriteFailed || themeWriteFailed || analyticsWriteFailed || boardWriteFailed;
+  const { id: selectedBoardId, columnCount, leftSidebar, rightSidebar } = board;
   const [boardValidationAttempted, setBoardValidationAttempted] = useState(false);
-  const [isApplying, setIsApplying] = useState(false);
+  const applyLock = useRef(false);
   const [applyProgress, setApplyProgress] = useState(0);
+  const isApplying = applyProgress > 0;
   const [applyMessage, setApplyMessage] = useState("");
   const sectionHeadingRef = useRef<HTMLHeadingElement>(null);
   const sectionButtonRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -215,7 +211,38 @@ export const SetupStudio = ({ environment, assistantConfiguration }: OnboardingS
     refetchOnWindowFocus: false,
   });
   const complete = clientApi.onboard.completeSetup.useMutation({
-    onError(error) {
+    async onError(error) {
+      const busy = error.data?.code === "TOO_MANY_REQUESTS";
+      if (busy || !error.data || error.data.code === "FORBIDDEN" || error.data.code === "CONFLICT") {
+        const step = await fetchApi.onboard.currentStep
+          .query(undefined, { signal: AbortSignal.timeout(5000) })
+          .catch(() => null);
+        if (step?.current === "finish") {
+          recoverFinish(error.data ? "alreadyComplete" : "unconfirmed");
+          return;
+        }
+      }
+
+      applyLock.current = false;
+      setApplyProgress(0);
+      if (busy) {
+        sounds.warning();
+        showWarningNotification({ message: t("review.inProgress") });
+        return;
+      }
+
+      sounds.error();
+      const failure = error.data?.error;
+      const draft = drafts.find((candidate) => candidate.id === failure?.failedIntegrationSourceId);
+      if (draft) {
+        setActiveSection((current) => (current === "review" ? "connect" : current));
+        let message = t("connect.testErrorDescription");
+        if (failure?.type === "authorization" || failure?.type === "credentialVerificationUnavailable") {
+          message = tConnectionError(`${failure.type}.description`);
+        }
+        showErrorNotification({ title: `${draft.name}: ${t("connect.testError")}`, message });
+        return;
+      }
       showErrorNotification({ title: t("review.errorTitle"), message: error.message });
     },
   });
@@ -273,13 +300,18 @@ export const SetupStudio = ({ environment, assistantConfiguration }: OnboardingS
         if (!selectedIntegrationSourceIds.includes(discovered.sourceId)) continue;
         const id = discovered.sourceId;
         const existingDraft = existing.get(id);
+        const useLabelUrl = discovered.kind === "recasaos" && discovered.source === "label";
         const generatedUrl = resolveIntegrationDraftUrl({
           currentUrl: existingDraft?.url ?? "",
           overridden: existingDraft?.urlOverridden ?? false,
-          serverUrl: serverOrigin
-            ? buildIntegrationUrl(discovered.kind, serverOrigin, urlMode, discovered.publishedPort ?? undefined)
-            : null,
-          fallbackUrl: discovered.suggestedUrl,
+          serverUrl:
+            serverOrigin && !useLabelUrl
+              ? buildIntegrationUrl(discovered.kind, serverOrigin, urlMode, discovered.publishedPort ?? undefined)
+              : null,
+          fallbackUrl:
+            discovered.source === "docker"
+              ? getDockerIntegrationSuggestion(discovered.suggestedUrl, discovered.kind)
+              : discovered.suggestedUrl,
         });
         next.push(
           existingDraft
@@ -391,42 +423,38 @@ export const SetupStudio = ({ environment, assistantConfiguration }: OnboardingS
   };
 
   const applySetupAsync = async () => {
-    if (isApplying) return;
+    if (applyLock.current) return;
     if ((hasSelectedServices && !serverAddressReviewed) || hasIncompleteConnections) {
       selectSection("review");
       return;
     }
-    setIsApplying(true);
-    setApplyProgress(5);
     setBoardValidationAttempted(true);
-    try {
-      if (!selectedBoardId && environment.availableBoards.length > 0) {
-        setActiveSection("board");
-        throw new Error(t("board.targetRequired"));
-      }
-      if (!boardName.trim()) {
-        setActiveSection("board");
-        throw new Error(t("board.nameDescription"));
-      }
-      const draftsToApply = drafts.filter(isIntegrationDraftComplete);
-      const appsToCreate = discoveredApps.filter((app) => selectedAppIds.includes(app.sourceId));
+    if ((!selectedBoardId && environment.availableBoards.length > 0) || !boardName.trim()) {
+      setActiveSection("board");
+      sounds.error();
+      return;
+    }
 
-      setApplyMessage(t("review.progress.applying"));
-      setApplyProgress(20);
-      await new Promise((resolve) => setTimeout(resolve, 300));
-      const selectedSourceIds = new Set(draftsToApply.flatMap((draft) => (draft.sourceId ? [draft.sourceId] : [])));
-      const completion = await complete.mutateAsync({
+    applyLock.current = true;
+    const draftsToApply = drafts.filter(isIntegrationDraftComplete);
+    const appsToCreate = discoveredApps.filter((app) => selectedAppIds.includes(app.sourceId));
+
+    setApplyMessage(t("review.progress.applying"));
+    setApplyProgress(20);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const selectedSourceIds = new Set(draftsToApply.flatMap((draft) => (draft.sourceId ? [draft.sourceId] : [])));
+    let completion: RouterOutputs["onboard"]["completeSetup"];
+    try {
+      completion = await complete.mutateAsync({
         server: {
           defaultLocale: selectedLocale,
           defaultColorScheme: colorScheme as ColorScheme,
+          themeId,
           analyticsEnabled,
         },
         board: {
           id: selectedBoardId ?? undefined,
           name: boardName,
-          primaryColor,
-          secondaryColor,
-          itemRadius,
           layoutPreset: getLayoutPresetForColumnCount(columnCount),
           columnCount,
           leftSidebar,
@@ -439,7 +467,7 @@ export const SetupStudio = ({ environment, assistantConfiguration }: OnboardingS
           return {
             sourceId: draft.sourceId ?? draft.id,
             name: draft.name,
-            url: normalizeServiceUrl(draft.url) ?? draft.url,
+            url: normalizeServiceUrl(draft.url, draft.kind) ?? draft.url,
             kind: draft.kind,
             secrets: draft.secrets,
             iconUrl: discovered?.iconUrl ?? null,
@@ -489,25 +517,27 @@ export const SetupStudio = ({ environment, assistantConfiguration }: OnboardingS
           ),
         ],
       });
-      const dockerWarningCount =
-        completion.docker.missingSourceIds.length +
-        completion.docker.ignoredSourceIds.length +
-        completion.docker.skippedWidgets.length;
-      if (dockerWarningCount > 0) {
-        sounds.warning();
-        showWarningNotification({
-          title: t("review.dockerWarningTitle"),
-          message: t("review.dockerWarningDescription", { count: dockerWarningCount }),
-        });
-      } else sounds.success();
-      setApplyMessage(t("review.progress.done"));
-      setApplyProgress(100);
-      await revalidatePathActionAsync("/init");
     } catch {
-      sounds.error();
-      setApplyProgress(0);
-      setIsApplying(false);
+      return;
     }
+
+    const dockerWarningCount =
+      completion.docker.missingSourceIds.length +
+      completion.docker.ignoredSourceIds.length +
+      completion.docker.skippedWidgets.length;
+    if (dockerWarningCount > 0) {
+      sounds.warning();
+      showWarningNotification({
+        title: t("review.dockerWarningTitle"),
+        message: t("review.dockerWarningDescription", { count: dockerWarningCount }),
+      });
+    } else sounds.success();
+    setApplyMessage(t("review.progress.done"));
+    setApplyProgress(100);
+    await revalidatePathActionAsync("/init").catch(() => {
+      if (dockerWarningCount > 0) recoverFinish(dockerWarningCount);
+      else window.location.reload();
+    });
   };
 
   const sectionProps: StudioSectionProps = {
@@ -577,27 +607,28 @@ export const SetupStudio = ({ environment, assistantConfiguration }: OnboardingS
     setBoardName,
     selectedBoardId,
     boardValidationAttempted,
-    setSelectedBoardId: (value) => {
+    setSelectedBoardId: (id) => {
+      const target = environment.availableBoards.find((candidate) => candidate.id === id);
+      if (!target) return;
       sounds.click();
-      setSelectedBoardId(value);
+      updateBoard({ id: target.id, explicitlySelected: true, nameOverride: null });
     },
-    primaryColor,
-    setPrimaryColor,
-    secondaryColor,
-    setSecondaryColor,
-    itemRadius,
-    setItemRadius,
+    themeId,
+    setThemeId: (value) => {
+      sounds.click();
+      setThemeId(value);
+    },
     columnCount,
-    setColumnCount,
+    setColumnCount: (value) => updateBoard({ columnCount: value }),
     leftSidebar,
     setLeftSidebar: (value) => {
       sounds.toggle(value);
-      setLeftSidebar(value);
+      updateBoard({ leftSidebar: value });
     },
     rightSidebar,
     setRightSidebar: (value) => {
       sounds.toggle(value);
-      setRightSidebar(value);
+      updateBoard({ rightSidebar: value });
     },
     applyProgress,
     applyMessage,
@@ -628,22 +659,11 @@ export const SetupStudio = ({ environment, assistantConfiguration }: OnboardingS
     }
   };
   return (
-    <main
-      className={classes.page}
-      style={
-        {
-          "--studio-glow-color": primaryColor,
-          "--studio-secondary-glow-color": secondaryColor,
-        } as CSSProperties
-      }
-    >
+    <main className={classes.page}>
       <OnboardingBackdrop />
       <div className={classes.shell}>
         <Group className={classes.topbar} justify="center" mb="lg">
-          <OnboardingWordmark
-            primaryColor={primaryColor}
-            secondaryColor={secondaryColor.toLowerCase() === initialSecondaryColor ? undefined : secondaryColor}
-          />
+          <OnboardingWordmark />
         </Group>
 
         <Paper className={classes.studio} radius="lg">
@@ -653,7 +673,6 @@ export const SetupStudio = ({ environment, assistantConfiguration }: OnboardingS
                 active={activeIndex}
                 bulletSize={32}
                 lineWidth={2}
-                color={primaryColor}
                 className={classes.timeline}
                 classNames={{ itemBullet: classes.timelineBullet }}
               >
@@ -671,6 +690,7 @@ export const SetupStudio = ({ environment, assistantConfiguration }: OnboardingS
                           }}
                           className={classes.timelineButton}
                           data-active={active}
+                          disabled={isApplying}
                           onClick={() => selectSection(section.id)}
                           onKeyDown={(event) => handleSectionKeyDown(event, index)}
                           aria-label={`${t(`navigation.${section.id}`)} (${index + 1}/${sectionDefinitions.length})`}
@@ -699,6 +719,11 @@ export const SetupStudio = ({ environment, assistantConfiguration }: OnboardingS
                 <StudioSectionContent section={activeSection} {...sectionProps} />
               </div>
 
+              {draftWriteFailed && (
+                <Alert color="orange" icon={<IconAlertCircle size={18} />} mt="md">
+                  {t("draftWriteFailed")}
+                </Alert>
+              )}
               <Group className={classes.stickyActions} justify="space-between" wrap="nowrap">
                 <Button
                   className={classes.backAction}
@@ -819,12 +844,8 @@ interface StudioSectionProps {
   selectedBoardId: string | null;
   boardValidationAttempted: boolean;
   setSelectedBoardId: (value: string | null) => void;
-  primaryColor: string;
-  setPrimaryColor: (value: string) => void;
-  secondaryColor: string;
-  setSecondaryColor: (value: string) => void;
-  itemRadius: CornerStyle;
-  setItemRadius: (value: CornerStyle) => void;
+  themeId: ThemeId;
+  setThemeId: (value: ThemeId) => void;
   columnCount: number;
   setColumnCount: (value: number) => void;
   leftSidebar: boolean;
@@ -892,6 +913,13 @@ const Essentials = (props: StudioSectionProps) => {
           width="100%"
         />
       </SimpleGrid>
+
+      <ThemeSelect
+        value={props.themeId}
+        onChange={(value) => {
+          if (isThemeId(value)) props.setThemeId(value);
+        }}
+      />
 
       <Switch
         checked={props.analyticsEnabled}
@@ -1255,6 +1283,7 @@ const IntegrationEditor = ({
 }) => {
   const t = useI18n("init.studio.connect");
   const tCommon = useI18n("common.field");
+  const tIntegration = useI18n("integration");
   const sounds = useOnboardingSounds();
   const options = getAllSecretKindOptions(draft.kind);
   const apiKeyUrl = getIntegrationApiKeyUrl(draft.url, draft.kind);
@@ -1325,6 +1354,9 @@ const IntegrationEditor = ({
             />
             <TextInput
               label={t("url")}
+              description={
+                isLlamaCppKeyOverHttp(draft.kind, draft.url, draft.secrets) && tIntegration("secrets.apiKeyOverHttp")
+              }
               value={draft.url}
               onChange={(event) => updateAndResetTest({ url: event.currentTarget.value, urlOverridden: true })}
             />
@@ -1402,7 +1434,7 @@ const IntegrationEditor = ({
                 testConnection.mutate({
                   sourceId: draft.sourceId ?? draft.id,
                   name: draft.name,
-                  url: normalizeServiceUrl(draft.url) ?? draft.url,
+                  url: normalizeServiceUrl(draft.url, draft.kind) ?? draft.url,
                   kind: draft.kind,
                   secrets: draft.secrets,
                 });
@@ -1422,7 +1454,6 @@ const formatSecretKind = (kind: IntegrationSecretKind) =>
 
 const BoardBuilder = (props: StudioSectionProps) => {
   const t = useI18n("init.studio.board");
-  const sounds = useOnboardingSounds();
   const validationErrors = getBoardValidationErrors({
     attempted: props.boardValidationAttempted,
     hasExistingBoards: props.environment.availableBoards.length > 0,
@@ -1431,9 +1462,6 @@ const BoardBuilder = (props: StudioSectionProps) => {
   });
   const previewWidgetKinds = getPreviewWidgetKinds(props);
   const previewAppCount = getPreviewAppCount(props);
-  const colorsCustomized =
-    props.primaryColor.toLowerCase() !== initialPrimaryColor ||
-    props.secondaryColor.toLowerCase() !== initialSecondaryColor;
   return (
     <Stack gap="xl">
       <SectionHeading headingRef={props.headingRef} title={t("title")} description={t("description")} />
@@ -1446,11 +1474,7 @@ const BoardBuilder = (props: StudioSectionProps) => {
               placeholder={t("targetPlaceholder")}
               data={props.environment.availableBoards.map((board) => ({ value: board.id, label: board.name }))}
               value={props.selectedBoardId}
-              onChange={(value) => {
-                props.setSelectedBoardId(value);
-                const board = props.environment.availableBoards.find((candidate) => candidate.id === value);
-                if (board) props.setBoardName(board.name);
-              }}
+              onChange={props.setSelectedBoardId}
               allowDeselect={false}
               searchable
               withAsterisk
@@ -1464,47 +1488,6 @@ const BoardBuilder = (props: StudioSectionProps) => {
             onChange={(event) => props.setBoardName(event.currentTarget.value.replace(/[^A-Za-z0-9-_]/g, ""))}
             withAsterisk
             error={validationErrors.name ? t("nameRequired") : undefined}
-          />
-          <Stack gap="xs">
-            <SimpleGrid cols={2}>
-              <BoardColorInput
-                label={t("primaryColor")}
-                value={props.primaryColor}
-                onChange={props.setPrimaryColor}
-                defaultColor={initialPrimaryColor}
-              />
-              <BoardColorInput
-                label={t("secondaryColor")}
-                value={props.secondaryColor}
-                onChange={props.setSecondaryColor}
-                defaultColor={initialSecondaryColor}
-              />
-            </SimpleGrid>
-            {colorsCustomized ? (
-              <Button
-                variant="subtle"
-                size="compact-sm"
-                leftSection={<IconRefresh size={14} />}
-                onClick={() => {
-                  sounds.pop();
-                  props.setPrimaryColor(initialPrimaryColor);
-                  props.setSecondaryColor(initialSecondaryColor);
-                }}
-                w="fit-content"
-              >
-                {t("resetColors")}
-              </Button>
-            ) : null}
-          </Stack>
-          <CornerStylePicker
-            label={t("radius")}
-            value={props.itemRadius}
-            labels={
-              Object.fromEntries(
-                cornerStyleValues.map((cornerStyle) => [cornerStyle, t(`radiusOptions.${cornerStyle}`)]),
-              ) as Record<CornerStyle, string>
-            }
-            onChange={props.setItemRadius}
           />
         </Stack>
 
@@ -1536,7 +1519,6 @@ const BoardBuilder = (props: StudioSectionProps) => {
           </Stack>
           <BoardPreview
             ariaLabel={t("previewLabel")}
-            itemRadius={props.itemRadius}
             baseColumnCount={props.columnCount}
             leftSidebar={props.leftSidebar}
             rightSidebar={props.rightSidebar}
@@ -1563,7 +1545,6 @@ const BoardBuilder = (props: StudioSectionProps) => {
 
 const BoardPreview = ({
   ariaLabel,
-  itemRadius,
   baseColumnCount,
   leftSidebar,
   rightSidebar,
@@ -1571,7 +1552,6 @@ const BoardPreview = ({
   appCount,
 }: {
   ariaLabel: string;
-  itemRadius: CornerStyle;
   baseColumnCount: number;
   leftSidebar: boolean;
   rightSidebar: boolean;
@@ -1612,7 +1592,7 @@ const BoardPreview = ({
               style={{
                 gridColumn: `span ${Math.min(columnCount, item.width)}`,
                 gridRow: `span ${Math.min(3, item.height)}`,
-                borderRadius: `var(--mantine-radius-${itemRadius})`,
+                borderRadius: "var(--mantine-radius-default)",
               }}
             />
           ))}
@@ -1745,6 +1725,7 @@ const WorkshopFeature = ({ title, description }: { title: string; description: s
 
 const McpSetup = ({ environment }: { environment: StudioSectionProps["environment"] }) => {
   const t = useI18n("init.studio.extend.mcpSetup");
+  const tCommon = useI18n("common");
   const [apiKey, setApiKey] = useState<string | null>(null);
   const sounds = useOnboardingSounds();
   const createKey = clientApi.apiKeys.create.useMutation({
@@ -1808,7 +1789,7 @@ const McpSetup = ({ environment }: { environment: StudioSectionProps["environmen
               loading={createKey.isPending}
               onClick={() => {
                 sounds.click();
-                createKey.mutate();
+                createKey.mutate({ readOnly: true });
               }}
             >
               {t("createKey")}
@@ -1835,7 +1816,7 @@ const McpSetup = ({ environment }: { environment: StudioSectionProps["environmen
                 }}
                 leftSection={copied ? <IconCheck size={14} /> : <IconCopy size={14} />}
               >
-                {copied ? t("copied") : t("copy")}
+                {copied ? tCommon("action.copied") : t("copy")}
               </Button>
             )}
           </CopyButton>
@@ -1851,6 +1832,7 @@ const McpSetup = ({ environment }: { environment: StudioSectionProps["environmen
 
 const Review = (props: StudioSectionProps) => {
   const t = useI18n("init.studio.review");
+  const tTheme = useI18n("common.customTheme");
   const themeLabel = {
     auto: t("themeAuto"),
     light: t("themeLight"),
@@ -1886,23 +1868,7 @@ const Review = (props: StudioSectionProps) => {
     },
     { icon: IconLanguage, label: t("language"), value: props.selectedLocale },
     { icon: IconSunMoon, label: t("theme"), value: themeLabel },
-    {
-      icon: IconPalette,
-      label: t("colors"),
-      value: (
-        <Group gap="xs" wrap="nowrap">
-          <ColorSwatch color={props.primaryColor} size={18} />
-          <Text size="sm" fw={650} ff="monospace">
-            {props.primaryColor}
-          </Text>
-          <ColorSwatch color={props.secondaryColor} size={18} />
-          <Text size="sm" fw={650} ff="monospace">
-            {props.secondaryColor}
-          </Text>
-        </Group>
-      ),
-    },
-    { icon: IconBorderRadius, label: t("radius"), value: props.itemRadius.toUpperCase() },
+    { icon: IconPalette, label: tTheme("label"), value: themeNames[props.themeId] },
   ];
   return (
     <Stack gap="lg">
@@ -1934,7 +1900,7 @@ const Review = (props: StudioSectionProps) => {
         {t("automaticDescription")}
       </Alert>
       {props.applyProgress > 0 ? (
-        <Paper withBorder radius="lg" p="md">
+        <Paper radius="lg" p="md">
           <Stack gap="xs">
             <Group justify="space-between">
               <Text size="sm" fw={650}>

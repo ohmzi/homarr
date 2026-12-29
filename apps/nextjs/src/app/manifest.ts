@@ -2,6 +2,8 @@ import type { MetadataRoute } from "next";
 
 import { getRscServerSettingsAsync } from "@homarr/api/server-settings-server";
 
+import { pwaManifestChromeColor } from "~/theme/pwa-chrome";
+
 export const dynamic = "force-dynamic";
 
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
@@ -57,8 +59,8 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     // NOTE: this only binds when Homarr is installed to the home screen; an
     // ordinary browser tab ignores manifest orientation.
     orientation: "portrait",
-    background_color: "#fff",
-    theme_color: branding.primaryColor,
+    background_color: pwaManifestChromeColor(serverSettings.appearance.defaultColorScheme),
+    theme_color: pwaManifestChromeColor(serverSettings.appearance.defaultColorScheme),
     icons,
   };
 }

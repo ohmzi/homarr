@@ -1,19 +1,22 @@
 "use client";
 
 import type { PropsWithChildren } from "react";
-import { createContext, useContext, useEffect, useSyncExternalStore } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 
 import type { RouterOutputs } from "@homarr/api";
 import { clientApi } from "@homarr/api/client";
 
+import { useTrackWidgetSaves } from "./board-revision";
 import { useEditMode } from "./edit-mode";
 import { boardViewportWidthCookieName, getLayoutIdForViewportWidth } from "./layout-selection";
-import { updateBoardName } from "./updater";
+
+export { usePendingWidgetPreferences, useVerifyNotebookSave } from "./board-revision";
 
 type Board = RouterOutputs["board"]["getBoardByName"];
 
 interface BoardContextValue {
+  setEditingLayoutId?: (id: string | null) => void;
   board: Board;
   layoutOverrideId: string | null;
   currentLayout: string;
@@ -72,10 +75,12 @@ export const BoardProvider = ({
   layoutOverrideId?: string | null;
 }>) => {
   const [isEditMode] = useEditMode();
+  useTrackWidgetSaves(initialBoard);
   const { data } = clientApi.board.getBoardByName.useQuery(
     { name: initialBoard.name },
     {
       initialData: initialBoard,
+      structuralSharing: false,
       // The route already fetched this board, so keep it fresh long enough to
       // avoid an immediate duplicate request while still surfacing remote edits
       // when a user later returns to the board.
@@ -85,14 +90,12 @@ export const BoardProvider = ({
       refetchOnReconnect: !isEditMode,
     },
   );
+  const [editingLayoutId, setEditingLayoutId] = useState<string | null>(null);
   const currentLayout = useSyncExternalStore(
     subscribeToViewport,
-    () => getCurrentLayout(data, layoutOverrideId),
+    () => getCurrentLayout(data, layoutOverrideId ?? editingLayoutId),
     () => layoutOverrideId ?? initialLayoutId,
   );
-
-  // Update the board name so it can be used within updateBoard method
-  updateBoardName(initialBoard.name);
 
   const pathname = usePathname();
   const utils = clientApi.useUtils();
@@ -116,18 +119,12 @@ export const BoardProvider = ({
   useEffect(() => {
     persistViewportWidth(getViewportWidth());
   }, []);
-  return (
-    <BoardContext.Provider
-      value={{
-        board: data,
-        layoutOverrideId,
-        currentLayout,
-        initialViewportWidth,
-      }}
-    >
-      {children}
-    </BoardContext.Provider>
+  const value = useMemo(
+    () => ({ board: data, layoutOverrideId, currentLayout, initialViewportWidth, setEditingLayoutId }),
+    [currentLayout, data, initialViewportWidth, layoutOverrideId],
   );
+
+  return <BoardContext.Provider value={value}>{children}</BoardContext.Provider>;
 };
 
 export const useRequiredBoard = () => {
@@ -144,6 +141,18 @@ export const useOptionalBoard = () => {
   const context = useContext(BoardContext);
 
   return context?.board ?? null;
+};
+
+/** Keep an open configuration form attached to the grid whose coordinates it edits. */
+export const usePreserveEditingLayout = (active: boolean) => {
+  const context = useContext(BoardContext);
+  const setEditingLayoutId = context?.setEditingLayoutId;
+  const layout = context?.currentLayout;
+  useLayoutEffect(() => {
+    if (!active || !layout || !setEditingLayoutId) return;
+    setEditingLayoutId(layout);
+    return () => setEditingLayoutId(null);
+  }, [active, layout, setEditingLayoutId]);
 };
 
 export const useLayoutOverride = () => useContext(BoardContext)?.layoutOverrideId ?? null;
@@ -192,4 +201,5 @@ const persistViewportWidth = (viewportWidth: number) => {
   document.cookie = `${boardViewportWidthCookieName}=${Math.round(viewportWidth)}; Path=/; Max-Age=31536000; SameSite=Lax`;
 };
 
-const getViewportWidth = () => document.documentElement.clientWidth || window.innerWidth;
+// Match viewport breakpoints even when the board starts or stops scrolling.
+const getViewportWidth = () => window.innerWidth;

@@ -1,0 +1,2553 @@
+/* The one card surface of every smart home presentation (device cards, tiles, custom layout cards), taken from the
+   board theme: a slightly deeper inset of the page color inside the widget, with the theme's border. The colors are
+   resolved again on every card (`[data-palette]`), so they follow the board opacity wherever it is set. */
+.root,
+.root [data-palette] {
+  --tile-bg: rgb(from var(--mantine-color-body) r g b / calc(var(--opacity, 1) * 0.62));
+  --tile-border: rgb(from var(--mantine-color-default-border) r g b / calc(var(--opacity, 1) * 0.8));
+}
+
+.root {
+  --tile-shadow:
+    inset 0 1px 0 light-dark(rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.05)), 0 8px 22px -14px rgba(0, 0, 0, 0.45);
+  --tile-blur: blur(16px) saturate(1.4);
+  --track: color-mix(in srgb, var(--mantine-color-text) 10%, transparent);
+  --track-strong: color-mix(in srgb, var(--mantine-color-text) 14%, transparent);
+  --ink: var(--mantine-color-text);
+  --secondary-ink: var(--mantine-color-dimmed);
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --accent: var(--mantine-color-blue-filled);
+  --on-accent: #fff;
+  --e-inset: 4px;
+  --e-frame: calc(var(--board-item-radius, var(--mantine-radius-md)) / var(--board-canvas-ui-scale, 1));
+  --e-radius: max(var(--e-frame) - var(--e-inset), var(--e-frame) / 2);
+  --e-radius-inner: max(var(--e-radius) - 2px, var(--e-radius) * 0.6);
+  --e-hit: 44px;
+
+  width: 100%;
+  height: 100%;
+  padding: var(--e-inset);
+  color: var(--ink);
+  container-type: normal;
+  overflow: hidden;
+  zoom: var(--board-canvas-ui-scale, 1);
+}
+
+.root[data-edit="true"] * {
+  pointer-events: none !important;
+}
+
+.root[data-preset="entity"] {
+  padding: 0;
+}
+
+.root[data-preset="entity"] .tile {
+  border-color: transparent;
+  border-radius: var(--e-frame);
+  box-shadow: none;
+}
+
+.root[data-preset="entity"] .tile[data-unavailable="true"] {
+  outline: 1px dashed var(--tile-border);
+  outline-offset: calc(var(--e-inset) * -1);
+}
+
+.root[data-preset="detail"] {
+  height: auto;
+  padding: 0;
+  zoom: 1;
+}
+
+.root[data-preset="detail"] .detailStage .tile {
+  border-radius: var(--mantine-radius-md);
+}
+
+.detailModal {
+  container-type: inline-size;
+  overscroll-behavior: contain;
+}
+
+.detailModalTitle {
+  overflow-wrap: anywhere;
+}
+
+.detailLayout {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+
+.detailControls,
+.detailInformation {
+  min-width: 0;
+}
+
+.detailInformation > .detailSection:first-child {
+  margin-top: 0;
+}
+
+.detailStage {
+  min-height: 0;
+  max-height: 256px;
+}
+
+.detailStage[data-domain="media_player"] {
+  max-height: none;
+}
+
+@container (min-width: 44rem) {
+  .detailLayout {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+  }
+
+  .detailStage {
+    max-height: 300px;
+  }
+}
+
+.detailDisclosure {
+  margin-top: 8px;
+}
+
+.detailDisclosure > summary {
+  min-height: var(--e-hit);
+  padding-block: 12px;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  border-radius: var(--mantine-radius-sm);
+}
+
+.detailDisclosure > summary:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: -2px;
+}
+
+.detailMeta {
+  margin: 0 0 10px;
+  font-size: 12px;
+  color: var(--secondary-ink);
+}
+
+.detailSection {
+  margin-top: 14px;
+}
+
+.detailSectionTitle {
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--secondary-ink);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.detailChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.detailChart {
+  position: relative;
+  height: 88px;
+  overflow: hidden;
+  background: var(--track);
+  border-radius: var(--mantine-radius-md);
+}
+
+.detailChart .spark {
+  height: 100%;
+}
+
+.detailText {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.detailError {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 8px 10px;
+  margin: 12px 0 0;
+  font-size: 12.5px;
+  color: var(--mantine-color-red-filled);
+  background: color-mix(in srgb, var(--mantine-color-red-filled) 12%, transparent);
+  border-radius: var(--mantine-radius-md);
+}
+
+.detailError[data-kind="unconfirmed"] {
+  color: var(--mantine-color-yellow-text);
+  background: color-mix(in srgb, var(--mantine-color-yellow-filled) 12%, transparent);
+}
+
+.facts {
+  display: grid;
+  margin: 0;
+  font-size: 12.5px;
+  border-top: 1px solid var(--tile-border);
+}
+
+.fact {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  padding: 4px 2px;
+  border-bottom: 1px solid var(--tile-border);
+}
+
+.fact dt {
+  flex: none;
+  color: var(--secondary-ink);
+}
+
+.fact dd {
+  min-width: 0;
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.fact dd[data-mono="true"] {
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 11.5px;
+}
+
+.relatedList {
+  display: grid;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  border-top: 1px solid var(--tile-border);
+}
+
+.relatedRow {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: var(--e-hit);
+  padding: 2px 2px;
+  border-bottom: 1px solid var(--tile-border);
+}
+
+.relatedRow .miniIconStatic {
+  width: 28px;
+  height: 28px;
+}
+
+.relatedName {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  min-height: var(--e-hit);
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--e-radius-inner);
+}
+
+.relatedName:hover .name {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.detailHost {
+  display: contents;
+}
+
+.detailShortcut:focus-visible + * {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: -2px;
+}
+
+.measured {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  min-height: 0;
+  padding: 12px;
+  text-align: center;
+}
+
+.emptyTitle {
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.emptyHint {
+  max-width: 260px;
+  font-size: 12px;
+  color: var(--secondary-ink);
+}
+
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 12px;
+  overflow: hidden;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  transition:
+    background 0.35s var(--ease),
+    border-color 0.35s var(--ease),
+    transform 0.25s var(--spring),
+    opacity 0.3s;
+}
+
+/* The device card surface, shared by device cards and entity tiles; custom layout cards use the same tokens. */
+.tile,
+.device {
+  background: var(--tile-bg);
+  border: 1px solid var(--tile-border);
+  border-radius: var(--e-radius);
+  box-shadow: var(--tile-shadow);
+  backdrop-filter: var(--tile-blur);
+}
+
+.tile[data-active="true"],
+.device[data-active="true"] {
+  background: color-mix(in srgb, var(--accent) 17%, var(--tile-bg));
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--tile-border));
+}
+
+.tile[data-unavailable="true"] {
+  border-style: dashed;
+  filter: saturate(0.3);
+}
+
+.root .tile[data-error="failed"] {
+  border-color: var(--mantine-color-red-6);
+  box-shadow: inset 0 0 0 1px var(--mantine-color-red-6);
+}
+
+.root .tile[data-error="unconfirmed"] {
+  border-color: var(--mantine-color-yellow-filled);
+  box-shadow: inset 0 0 0 1px var(--mantine-color-yellow-filled);
+}
+
+.tile[data-bare="true"] {
+  padding: 0;
+}
+
+/* A full tile placed inside another card (custom layout): the card is its frame, so the tile has no surface,
+   border or shadow of its own, in every state. It keeps its padding: its controls are laid out for it. */
+.embeddedTile .tile,
+.embeddedTile .tile[data-active="true"],
+.embeddedTile .tile[data-unavailable="true"] {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.embeddedTile {
+  height: 100%;
+}
+
+/* The card around an embedded tile already pads it; the tile's own padding would leave its controls less room.
+   The tile fits its parts to its size, so a button's hover growth and shadow may reach into the card's padding. */
+.embeddedTile .tile {
+  padding: 0;
+  overflow: visible;
+}
+
+button.tile {
+  cursor: pointer;
+}
+
+button.tile:not(:disabled):hover {
+  transform: translateY(-1px);
+}
+
+button.tile:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+.tile:focus-visible,
+:where(.root, .detailModal) button:focus-visible,
+.pill:focus-visible > .pillTrack,
+.dial:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 2px;
+}
+
+.fillSlider:focus-visible > .pillTrack {
+  outline-offset: -3px;
+}
+
+.center {
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 8px;
+  text-align: center;
+}
+
+.center .name,
+.center .state {
+  max-width: 100%;
+}
+
+.rowTile {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+
+.rowTile > .head {
+  flex: 1;
+}
+
+.toggleTile {
+  gap: 10px;
+  justify-content: space-between;
+}
+
+.compactToggle .bigRound {
+  width: 32px;
+  height: 32px;
+}
+
+.levelLine {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 4px;
+  background: var(--accent);
+  transition: width 0.5s var(--ease);
+}
+
+.tile:not([data-on="true"]) > .levelLine {
+  background: var(--track-strong);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.headText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.headButton {
+  align-self: stretch;
+  justify-content: center;
+  min-height: var(--e-hit);
+  padding: 0;
+  margin: -6px 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--e-radius-inner);
+}
+
+.headButton:hover .name {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+.name {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tile:not(.sensorTile) .name {
+  display: -webkit-box;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.tile.shortHold .name {
+  display: block;
+  white-space: nowrap;
+}
+
+.detailStage .tile .head .name,
+.detailStage .tile .cameraFoot .name,
+.detailStage .tile [data-entity-name="true"] {
+  display: none;
+}
+
+.state {
+  overflow: hidden;
+  font-size: 11.5px;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--secondary-ink);
+}
+
+.pill {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  border-radius: 26px;
+  outline: none;
+  touch-action: none;
+  user-select: none;
+}
+
+.pill[data-axis="horizontal"] {
+  border-radius: 999px;
+}
+
+.pillTrack {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--accent) 14%, var(--track));
+  border-radius: inherit;
+  isolation: isolate;
+  transition: background 0.3s;
+}
+
+.pill[data-thin="true"] .pillTrack {
+  top: calc(50% - var(--track-size) / 2);
+  bottom: auto;
+  height: var(--track-size);
+}
+
+.pill[data-dragging="true"] {
+  cursor: grabbing;
+}
+
+.pill[data-disabled="true"] {
+  cursor: default;
+}
+
+.pill[data-disabled="true"] > .pillTrack {
+  opacity: 0.65;
+}
+
+.pillFill {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  /* A fill too short for its grip hides it instead of drawing it on the empty track. */
+  overflow: hidden;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 82%, #fff), var(--accent));
+  transition:
+    height 0.5s var(--ease),
+    width 0.5s var(--ease);
+}
+
+.pill[data-axis="horizontal"] .pillFill {
+  top: 0;
+  right: auto;
+  width: 0;
+  height: auto;
+  background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 82%, #fff));
+}
+
+.pill[data-dragging="true"] .pillFill {
+  transition: none;
+}
+
+/* The grip at the fill's edge: hidden at rest, it shows where to pull once the pointer is on the slider. */
+.pillFill::after {
+  position: absolute;
+  top: 11px;
+  left: 50%;
+  width: 18px;
+  height: 3px;
+  content: "";
+  background: var(--on-accent);
+  border-radius: 999px;
+  opacity: 0;
+  transform: translateX(-50%) scaleX(0.4);
+  transition:
+    opacity 0.2s,
+    transform 0.2s var(--ease);
+}
+
+.pill[data-axis="horizontal"] .pillFill::after {
+  top: 50%;
+  right: 11px;
+  left: auto;
+  width: 3px;
+  height: 18px;
+  max-height: 40%;
+  transform: translateY(-50%) scaleY(0.4);
+}
+
+@media (hover: hover) {
+  .pill:not([data-disabled="true"]):hover .pillFill::after {
+    opacity: 0.7;
+    transform: translateX(-50%);
+  }
+
+  .pill[data-axis="horizontal"]:not([data-disabled="true"]):hover .pillFill::after {
+    transform: translateY(-50%);
+  }
+}
+
+.pill:focus-visible .pillFill::after,
+.pill[data-dragging="true"] .pillFill::after {
+  opacity: 0.7;
+  transform: translateX(-50%);
+}
+
+.pill[data-axis="horizontal"]:focus-visible .pillFill::after,
+.pill[data-axis="horizontal"][data-dragging="true"] .pillFill::after {
+  transform: translateY(-50%);
+}
+
+.pill[data-pending="true"] .pillFill {
+  animation: pulse 0.9s ease-in-out infinite;
+}
+
+.pillContent {
+  position: absolute;
+  inset: 0;
+  color: var(--ink);
+  pointer-events: none;
+  transition: clip-path 0.5s var(--ease);
+}
+
+.pillContent[data-covered="true"] {
+  color: var(--on-accent);
+}
+
+.pill[data-dragging="true"] .pillContent {
+  transition: none;
+}
+
+.fillSlider {
+  flex: 1;
+  border-radius: inherit;
+}
+
+.fillSlider > .pillTrack {
+  background: transparent;
+}
+
+.fillSlider[data-high="false"] .pillFill::after {
+  display: none;
+}
+
+.miniOverlay {
+  display: flex;
+  align-items: flex-start;
+  height: 100%;
+  padding: 9px 11px;
+}
+
+.pill[data-footer="true"] {
+  --footer-height: 64px;
+}
+
+.pill[data-footer="true"] > .pillTrack {
+  bottom: var(--footer-height);
+  container-type: size;
+  border-bottom-right-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.pillFooter {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: var(--footer-height);
+  padding: 0 11px 10px;
+  color: var(--ink);
+  pointer-events: none;
+}
+
+@container (max-height: 40px) {
+  .miniOverlay {
+    display: none;
+  }
+}
+
+.miniIcon,
+.miniIconStatic {
+  position: relative;
+  display: grid;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  background: rgba(127, 127, 127, 0.2);
+  border-radius: 50%;
+}
+
+.miniIconStatic {
+  width: 32px;
+  height: 32px;
+  color: var(--ink);
+  background: var(--track);
+}
+
+.miniIconStatic[data-active="true"],
+.miniIconStatic[data-active] {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+.miniText {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.hSlider {
+  flex: none;
+  height: var(--e-hit);
+  margin-top: auto;
+}
+
+.fullBody {
+  display: flex;
+  flex: 1;
+  gap: 14px;
+  min-height: 0;
+  margin-top: 10px;
+}
+
+.bigPill {
+  flex: none;
+  width: clamp(64px, 40%, 112px);
+}
+
+.bigPillIcon {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.side {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  justify-content: center;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.bigValue {
+  font-size: 34px;
+  font-weight: 750;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.caption {
+  font-size: 12px;
+  color: var(--secondary-ink);
+}
+
+.swatch {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  cursor: pointer;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--tile-border);
+  transition: transform 0.25s var(--spring);
+}
+
+.swatch::before {
+  position: absolute;
+  inset: calc((32px - var(--e-hit)) / 2);
+  content: "";
+  border-radius: 50%;
+}
+
+.swatch:not(:disabled):hover {
+  transform: scale(1.15);
+}
+
+.swatch:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.swatch[data-active="true"] {
+  border-color: var(--ink);
+}
+
+.coverButtons {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.round {
+  --size: 44px;
+
+  position: relative;
+  display: grid;
+  flex: none;
+  width: var(--size);
+  height: var(--size);
+  padding: 0;
+  color: var(--ink);
+  cursor: pointer;
+  background: var(--track);
+  border: 1px solid var(--tile-border);
+  border-radius: 50%;
+  place-items: center;
+  transition:
+    transform 0.25s var(--spring),
+    background 0.25s,
+    color 0.25s,
+    box-shadow 0.3s;
+}
+
+.round[data-size="sm"] {
+  --size: 40px;
+}
+
+.round[data-size="xs"] {
+  --size: 32px;
+}
+
+.round::before {
+  position: absolute;
+  inset: min(0px, calc((var(--size) - var(--e-hit)) / 2));
+  content: "";
+  border-radius: 50%;
+}
+
+.round[data-size="lg"] {
+  --size: 52px;
+}
+
+.round[data-size="xl"] {
+  --size: 72px;
+}
+
+.round[data-active="true"] {
+  color: var(--on-accent);
+  background: var(--accent);
+  border-color: transparent;
+  box-shadow: 0 8px 18px -8px var(--accent);
+}
+
+.round:not(:disabled):hover {
+  transform: scale(1.07);
+}
+
+.round:not(:disabled):active {
+  transform: scale(0.88);
+}
+
+.round:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.round[data-pending="true"]::after,
+.bigRound[data-pending="true"]::after,
+.hold[data-pending="true"]::after,
+.miniIcon[data-pending="true"]::after,
+.miniIconStatic[data-pending="true"]::after {
+  position: absolute;
+  inset: -3px;
+  pointer-events: none;
+  content: "";
+  border: 2px solid transparent;
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+.bigRound {
+  position: relative;
+  display: grid;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  color: var(--ink);
+  background: var(--track);
+  border-radius: 50%;
+  place-items: center;
+  transition:
+    background 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
+}
+
+.bigRound[data-size="xl"] {
+  width: 72px;
+  height: 72px;
+}
+
+.bigRound[data-active="true"],
+.bigRound[data-active] {
+  color: var(--on-accent);
+  background: var(--accent);
+  box-shadow: 0 8px 18px -8px var(--accent);
+}
+
+.hold {
+  position: relative;
+  display: grid;
+  flex: none;
+  padding: 0;
+  color: var(--ink);
+  cursor: pointer;
+  background: var(--track);
+  border: 0;
+  border-radius: 50%;
+  place-items: center;
+  touch-action: none;
+  user-select: none;
+  transition:
+    transform 0.25s var(--spring),
+    background 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
+}
+
+.hold[data-active="true"] {
+  color: var(--on-accent);
+  background: var(--accent);
+  box-shadow: 0 10px 22px -10px var(--accent);
+}
+
+.hold[data-holding="true"] {
+  transform: scale(0.93);
+}
+
+.hold:disabled {
+  cursor: default;
+  opacity: 0.5;
+  box-shadow: none;
+}
+
+.tile[data-unavailable="true"] .hold:disabled {
+  opacity: 1;
+}
+
+.holdRing {
+  position: absolute;
+  top: -6px;
+  left: -6px;
+  width: calc(100% + 12px);
+  height: calc(100% + 12px);
+  pointer-events: none;
+  transform: rotate(-90deg);
+}
+
+.holdRingTrack {
+  fill: none;
+  stroke: color-mix(in srgb, var(--accent) 28%, transparent);
+  stroke-width: 3;
+}
+
+.holdRingFill {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 4;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  stroke-linecap: round;
+}
+
+.holdRingFill[data-holding="true"] {
+  animation: holdFill 0.8s linear forwards;
+}
+
+.holdStage {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  place-items: center;
+}
+
+.hintCenter {
+  margin-top: 4px;
+  font-size: 12px;
+  text-align: center;
+  color: var(--secondary-ink);
+}
+
+.hint {
+  flex: none;
+  max-width: 72px;
+  font-size: 11.5px;
+  text-align: right;
+  color: var(--secondary-ink);
+}
+
+.batteryChip {
+  display: inline-flex;
+  flex: none;
+  gap: 3px;
+  align-items: center;
+  align-self: flex-start;
+  padding: 2px 7px;
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--mantine-color-red-filled);
+  background: color-mix(in srgb, var(--mantine-color-red-filled) 16%, transparent);
+  border-radius: 999px;
+}
+
+.batteryChip[data-low="false"] {
+  color: inherit;
+  background: var(--track);
+}
+
+.dial {
+  position: relative;
+  flex: none;
+  cursor: grab;
+  border-radius: 50%;
+  outline: none;
+  touch-action: none;
+  user-select: none;
+}
+
+.dialSvg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.dialTrack,
+.dialValue {
+  fill: none;
+  stroke-linecap: round;
+  stroke-width: 8;
+}
+
+.dialTrack {
+  stroke: var(--track-strong);
+}
+
+.dialValue {
+  stroke: var(--accent);
+  transition: stroke-dasharray 0.45s var(--ease);
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--accent) 55%, transparent));
+}
+
+.dial[data-dragging="true"] .dialValue {
+  transition: none;
+}
+
+.dial[data-dragging="true"] {
+  cursor: grabbing;
+}
+
+.dial[data-pending="true"] .dialValue {
+  animation: pulse 0.9s ease-in-out infinite;
+}
+
+.dial[data-disabled="true"] {
+  cursor: default;
+}
+
+.dial[data-disabled="true"] .dialThumb {
+  opacity: 0.45;
+}
+
+.tile[data-controls-disabled="true"] .bigRound {
+  opacity: 0.5;
+}
+
+.dial[data-muted="true"] .dialValue {
+  stroke: transparent;
+  filter: none;
+}
+
+.dialThumb {
+  fill: #fff;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.4));
+  transition: r 0.2s var(--spring);
+}
+
+.dial[data-dragging="true"] .dialThumb {
+  r: 7;
+}
+
+.dial[data-range="true"]:is(:hover, :focus-within) .dialThumb {
+  r: 5.5;
+}
+
+.dialRangeHandle {
+  position: absolute;
+  width: var(--e-hit);
+  height: var(--e-hit);
+  cursor: inherit;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.dialSingleHandle {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+
+.dialSingleHandle:focus-visible,
+.dialRangeHandle:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: -4px;
+}
+
+@media (pointer: coarse) {
+  .dial[data-range="true"] .dialThumb {
+    r: 5.5;
+  }
+}
+
+.dialMarker {
+  fill: var(--ink);
+  opacity: 0.7;
+}
+
+.dialCenter {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-bottom: 6%;
+  pointer-events: none;
+}
+
+.dialTemp {
+  font-weight: 750;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.dialLabel {
+  margin: 2px 0;
+  font-size: 11px;
+  color: var(--secondary-ink);
+}
+
+.dialStage {
+  display: flex;
+  flex: 1;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+}
+
+.modeRow {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 8px;
+}
+
+.climateInfo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.stepper {
+  display: flex;
+  gap: 8px;
+}
+
+.key {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  color: inherit;
+  cursor: pointer;
+  background: var(--track);
+  border: 1px solid var(--tile-border);
+  border-radius: var(--e-radius-inner);
+  transition:
+    transform 0.25s var(--spring),
+    background 0.25s,
+    color 0.25s;
+}
+
+.key > * {
+  position: relative;
+}
+
+.key[data-active="true"] {
+  color: var(--on-accent);
+  background: var(--accent);
+  border-color: transparent;
+}
+
+.key:not(:disabled):hover {
+  transform: translateY(-1px);
+}
+
+.key:not(:disabled):active {
+  transform: scale(0.94);
+}
+
+.key:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.keyHold {
+  position: absolute !important;
+  inset: 0 auto 0 0;
+  width: 0;
+  background: color-mix(in srgb, var(--mantine-color-red-filled) 55%, transparent);
+  animation: holdBar 0.8s linear forwards;
+}
+
+.keyStage {
+  flex: 1;
+  min-height: 0;
+  margin-top: 8px;
+}
+
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  height: 100%;
+}
+
+.keypad[data-compact="true"] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+  gap: 6px;
+}
+
+.art {
+  position: relative;
+  display: grid;
+  flex: none;
+  overflow: hidden;
+  color: var(--secondary-ink);
+  background: var(--track);
+  border-radius: var(--e-radius-inner);
+  place-items: center;
+  transition: transform 0.6s var(--spring);
+}
+
+.art[data-playing="true"] {
+  animation: breathe 5s ease-in-out infinite;
+}
+
+.artImage {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mediaMini,
+.mediaRow,
+.mediaFull {
+  position: relative;
+  z-index: 1;
+}
+
+.mediaMini {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  text-align: center;
+}
+
+.mediaMini .name {
+  max-width: 100%;
+}
+
+/* Without cover and artist the tile is short: the title keeps to one line. */
+.mediaMiniHead[data-single="true"] .name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The time bar spans the tile; centered like the rest, it would shrink to its two times and run them together. */
+.mediaMini .progress {
+  align-self: stretch;
+}
+
+/* Room for the buttons to grow on hover and for the play button's shadow (MINI_TRANSPORT_PAD in the tile). */
+.mediaMini .transport {
+  padding: 6px;
+}
+
+.mediaMiniHead {
+  display: flex;
+  /* When the tile is too short, the title row gives way, never the play button. */
+  flex: 0 1 auto;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.mediaMiniText {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* Beside the cover the text reads from the left, like a now-playing row. */
+.mediaMiniHead[data-art="true"] .mediaMiniText {
+  flex: 1;
+  align-items: flex-start;
+  text-align: left;
+}
+
+.mediaMiniText .state {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Volume behind an icon at the end of the title row; in the poster layout it sits in the corner. */
+.volumeButton {
+  flex: none;
+  color: var(--secondary-ink);
+}
+
+.artOverlay {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  transition: opacity 0.15s;
+}
+
+.volumeButton[data-on-cover="true"] {
+  color: #fff;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+/* With a mouse the volume on the cover shows on hover (or while its slider is open); touch screens always show it. */
+@media (hover: hover) {
+  .artOverlay {
+    opacity: 0;
+  }
+
+  .art:hover .artOverlay,
+  .artOverlay:focus-within,
+  .artOverlay:has([aria-expanded="true"]) {
+    opacity: 1;
+  }
+}
+
+.mediaRow {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  height: 100%;
+}
+
+.transport {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  align-items: center;
+}
+
+.mediaTile .round[data-size="lg"],
+.mediaTile .round[data-size="xl"] {
+  color: var(--on-accent);
+  background: var(--accent);
+  border-color: transparent;
+}
+
+.mediaFull {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+}
+
+.mediaTop {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.progress {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.progressBar {
+  height: 5px;
+  overflow: hidden;
+  background: var(--track);
+  border-radius: 999px;
+}
+
+.progressFill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 999px;
+}
+
+.progressTimes {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  /* Bar, gap and times add up to the row height the media tile plans with (22px). */
+  line-height: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--secondary-ink);
+}
+
+.transportBig {
+  display: flex;
+  flex: 1;
+  gap: 16px;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+}
+
+.cameraTile {
+  background: var(--track);
+}
+
+.cameraImage,
+.cameraEmpty {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cameraEmpty {
+  display: grid;
+  place-items: center;
+  color: var(--secondary-ink);
+}
+
+/* The picture and, over it, the live view; both fill the tile. */
+.cameraMedia {
+  position: absolute;
+  inset: 0;
+}
+
+.cameraConnecting {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  pointer-events: none;
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.spinning {
+  animation: spin 0.9s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinning {
+    animation: none;
+  }
+}
+
+.cameraShade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.3) 0%, transparent 35%, rgba(0, 0, 0, 0.7) 100%);
+}
+
+.liveBadge {
+  position: absolute;
+  top: 9px;
+  left: 9px;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  padding: 3px 9px 3px 7px;
+  font-size: 11px;
+  font-weight: 750;
+  color: #fff;
+  letter-spacing: 0.05em;
+  background: rgba(0, 0, 0, 0.5);
+  border-radius: 999px;
+  backdrop-filter: blur(8px);
+}
+
+.liveDot {
+  width: 7px;
+  height: 7px;
+  background: #9aa0a6;
+  border-radius: 50%;
+}
+
+.liveBadge[data-live="true"] .liveDot {
+  background: #ff3b30;
+  animation: live 1.6s ease-in-out infinite;
+}
+
+.cameraFoot {
+  --secondary-ink: #fff;
+  position: absolute;
+  right: 12px;
+  bottom: 9px;
+  left: 12px;
+  display: flex;
+  flex-direction: column;
+  color: #fff;
+}
+
+.sensorTile {
+  background: var(--tile-bg);
+}
+
+.spark {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 72%;
+  opacity: 0.9;
+}
+
+.sensorBody {
+  position: relative;
+  /* The text sits over the graph; the pointer reaches the graph through it. */
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  justify-content: space-between;
+  height: 100%;
+  padding: 9px 12px 8px;
+}
+
+.sensorBody[data-tier="mini"] .head {
+  gap: 6px;
+}
+
+.sensorBody[data-tier="mini"] .miniIconStatic {
+  width: 24px;
+  height: 24px;
+}
+
+.sensorValue {
+  display: flex;
+  gap: 3px;
+  align-items: baseline;
+}
+
+.sensorNumber {
+  font-size: 26px;
+  font-weight: 750;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.sensorValue[data-tier="mini"] .sensorNumber {
+  font-size: 24px;
+}
+
+.sensorValue[data-tier="full"] .sensorNumber {
+  font-size: 42px;
+}
+
+.sensorUnit {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--secondary-ink);
+}
+
+.range {
+  display: flex;
+  gap: 12px;
+  font-size: 11.5px;
+  color: var(--secondary-ink);
+}
+
+.weatherIcon {
+  flex: none;
+  color: var(--accent);
+}
+
+.weatherTemp {
+  font-size: 26px;
+  font-weight: 750;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.weatherTempBig {
+  font-size: 40px;
+  font-weight: 750;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.weatherHero {
+  display: flex;
+  flex: 1;
+  gap: 12px;
+  align-items: center;
+  min-height: 0;
+}
+
+.forecast {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.day {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  align-items: center;
+  min-width: 46px;
+  padding: 6px 4px;
+  background: var(--track);
+  border-radius: var(--e-radius-inner);
+}
+
+.dayName {
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--secondary-ink);
+}
+
+.dayTemp {
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.dayLow {
+  font-size: 11px;
+  color: var(--secondary-ink);
+}
+
+.vacuumButtons {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+}
+
+.avatar {
+  display: grid;
+  flex: none;
+  font-weight: 700;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--mantine-color-blue-filled) 20%, var(--track));
+  border: 2px solid var(--mantine-color-blue-filled);
+  border-radius: 50%;
+  place-items: center;
+}
+
+.avatar[data-home="true"] {
+  background: color-mix(in srgb, var(--mantine-color-green-filled) 24%, var(--track));
+  border-color: var(--mantine-color-green-filled);
+}
+
+.statusPill {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  padding: 4px 11px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--mantine-color-blue-filled);
+  background: color-mix(in srgb, var(--mantine-color-blue-filled) 16%, transparent);
+  border-radius: 999px;
+}
+
+.statusPill[data-home="true"] {
+  color: var(--mantine-color-green-filled);
+  background: color-mix(in srgb, var(--mantine-color-green-filled) 16%, transparent);
+}
+
+.chipsStage {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-content: start;
+  min-height: 0;
+  margin-top: 8px;
+  overflow-y: auto;
+}
+
+.chipsStage[data-tier="wide"] {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.chipsStage:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: -2px;
+}
+
+.chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-height: var(--e-hit);
+  padding: 0 14px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: inherit;
+  cursor: pointer;
+  background: var(--track);
+  border: 1px solid var(--tile-border);
+  border-radius: 999px;
+  transition:
+    background 0.25s,
+    color 0.25s,
+    transform 0.25s var(--spring);
+}
+
+.chip:not(:disabled):active {
+  transform: scale(0.94);
+}
+
+.chip:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.chip[data-active="true"] {
+  color: var(--on-accent);
+  background: var(--accent);
+  border-color: transparent;
+}
+
+.installButton {
+  align-self: flex-start;
+  min-height: var(--e-hit);
+  padding: 0 16px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--on-accent);
+  cursor: pointer;
+  background: var(--accent);
+  border: 0;
+  border-radius: 999px;
+}
+
+.installButton:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.72;
+  }
+}
+
+@keyframes holdFill {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes holdBar {
+  to {
+    width: 100%;
+  }
+}
+
+@keyframes breathe {
+  50% {
+    transform: scale(1.04);
+  }
+}
+
+@keyframes live {
+  50% {
+    opacity: 0.3;
+    transform: scale(0.8);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root *:not(.holdRingFill, .keyHold),
+  .root *::before,
+  .root *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .round[data-pending="true"]::after,
+  .bigRound[data-pending="true"]::after,
+  .hold[data-pending="true"]::after,
+  .miniIcon[data-pending="true"]::after,
+  .miniIconStatic[data-pending="true"]::after {
+    animation: none !important;
+    border-color: var(--accent);
+    opacity: 0.6;
+  }
+}
+
+[data-palette="boring"] .pillTrack {
+  background: var(--track);
+}
+
+[data-palette="boring"] .pillFill,
+[data-palette="boring"] .pill[data-axis="horizontal"] .pillFill {
+  background: var(--accent);
+}
+
+[data-palette="boring"] .round[data-active="true"],
+[data-palette="boring"] .bigRound[data-active],
+[data-palette="boring"] .hold[data-active="true"] {
+  box-shadow: none;
+}
+
+[data-palette="boring"] .dialValue {
+  filter: none;
+}
+
+[data-palette="boring"] .holdRingTrack {
+  stroke: var(--track-strong);
+}
+
+[data-palette="boring"] .weatherIcon {
+  color: var(--secondary-ink);
+}
+
+[data-palette="boring"] .avatar {
+  background: var(--track);
+  border-color: var(--track-strong);
+}
+
+[data-palette="boring"] .avatar[data-home="true"] {
+  border-color: var(--accent);
+}
+
+[data-palette="boring"] .statusPill {
+  color: var(--secondary-ink);
+  background: var(--track);
+}
+
+[data-palette="boring"] .statusPill[data-home="true"] {
+  color: var(--mantine-primary-color-light-color);
+  background: var(--mantine-primary-color-light);
+}
+
+.tile[data-swatch="true"] .state::before {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 5px;
+  vertical-align: 0;
+  content: "";
+  background: var(--swatch);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--tile-border);
+}
+
+.device {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  overflow: hidden;
+  transition:
+    background 0.35s var(--ease),
+    border-color 0.35s var(--ease);
+}
+
+.device[data-unavailable="true"] {
+  border-style: dashed;
+}
+
+.devicePrimary {
+  flex: none;
+  min-height: 0;
+}
+
+.deviceChips {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  margin: 0 12px 8px;
+  overflow: hidden;
+}
+
+.deviceChipLine {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* Renders every chip off-screen once so the visible lines can be packed by real width. */
+.deviceChipMeasure {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  gap: 6px;
+  width: max-content;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+/* A faint trend of the device's key measurement, drawn behind its readings. */
+.deviceGraph {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0.35;
+}
+
+.deviceGraph .spark {
+  height: 100%;
+}
+
+.deviceList {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  min-width: 0;
+  padding: 4px;
+  overflow: hidden;
+  border-top: 1px solid var(--tile-border);
+}
+
+.deviceChip {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  height: 28px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 12px;
+  color: inherit;
+  text-align: left;
+  background: var(--track);
+  border: 0;
+  border-radius: 999px;
+}
+
+.deviceRow {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  align-items: center;
+  min-width: 0;
+  height: 34px;
+  padding-right: 4px;
+}
+
+.deviceRowMain {
+  display: flex;
+  flex: 1;
+  gap: 8px;
+  align-items: center;
+  align-self: stretch;
+  min-width: 0;
+  padding: 0 8px;
+  font: inherit;
+  font-size: 12.5px;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: var(--e-radius-inner);
+}
+
+button.deviceChip,
+button.deviceRowMain {
+  cursor: pointer;
+}
+
+button.deviceChip:hover {
+  background: var(--track-strong);
+}
+
+button.deviceRowMain:hover {
+  background: var(--track);
+}
+
+.deviceChip[data-active="true"] {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+.deviceRow[data-active="true"] .deviceReadingIcon {
+  color: var(--accent);
+}
+
+.deviceChip[data-unavailable="true"],
+.deviceRow[data-unavailable="true"] {
+  opacity: 0.55;
+}
+
+.deviceReadingIcon {
+  flex: none;
+  color: var(--secondary-ink);
+}
+
+.deviceChip[data-active="true"] .deviceReadingIcon {
+  color: inherit;
+}
+
+.deviceReadingName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--secondary-ink);
+}
+
+.deviceReadingValue {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.deviceChip .deviceReadingValue {
+  font-weight: 600;
+}
+
+.deviceSwitch {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 30px;
+  padding: 0;
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+
+.deviceSwitch::before {
+  position: absolute;
+  inset: 6px 4px;
+  content: "";
+  background: var(--track-strong);
+  border-radius: 999px;
+  transition: background 0.2s var(--ease);
+}
+
+.deviceSwitch[data-on="true"]::before {
+  background: var(--accent);
+}
+
+.deviceSwitchKnob {
+  position: absolute;
+  top: 8px;
+  left: 6px;
+  width: 14px;
+  height: 14px;
+  background: #fff;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  transition: transform 0.25s var(--spring);
+}
+
+.deviceSwitch[data-on="true"] .deviceSwitchKnob {
+  transform: translateX(18px);
+}
+
+.deviceSwitch[data-pending="true"] .deviceSwitchKnob {
+  opacity: 0.6;
+}
+
+.deviceRunButton,
+.deviceSelect {
+  display: inline-flex;
+  flex: none;
+  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  max-width: 50%;
+  height: 26px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: 12px;
+  color: inherit;
+  cursor: pointer;
+  background: var(--track);
+  border: 0;
+  border-radius: 999px;
+}
+
+.deviceRunButton:hover,
+.deviceSelect:hover {
+  background: var(--track-strong);
+}
+
+.deviceRunButton[data-pending="true"] {
+  opacity: 0.6;
+}
+
+.deviceRunButton[data-done="true"] {
+  color: #fff;
+  background: var(--mantine-color-teal-filled);
+}
+
+.deviceRunButton[data-failed="true"] {
+  color: var(--mantine-color-red-6);
+  box-shadow: inset 0 0 0 1.5px var(--mantine-color-red-6);
+}
+
+.deviceSwitch:disabled,
+.deviceRunButton:disabled,
+.deviceSelect:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.deviceChip[data-pending="true"] {
+  opacity: 0.7;
+}
+
+.deviceMoreRow {
+  color: var(--secondary-ink);
+}
+
+.deviceNumber {
+  display: inline-flex;
+  flex: none;
+  gap: 6px;
+  align-items: center;
+}
+
+.numberStepper {
+  display: flex;
+  flex: 1;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+}
+
+.numberValue {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.deviceHeader {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+  padding: 12px;
+}
+
+.deviceSlider {
+  flex: none;
+  height: 36px;
+}
+
+.root .device[data-error="failed"] {
+  border-color: var(--mantine-color-red-6);
+  box-shadow: inset 0 0 0 1px var(--mantine-color-red-6);
+}
+
+.root .device[data-error="unconfirmed"] {
+  border-color: var(--mantine-color-yellow-filled);
+  box-shadow: inset 0 0 0 1px var(--mantine-color-yellow-filled);
+}
+
+/* Compact cards keep every part of the comfortable card, only tighter. Sizes match `densities.compact`. */
+.device[data-density="compact"] .deviceHeader {
+  gap: 8px;
+  padding: 8px;
+}
+
+.device[data-density="compact"] .deviceSlider {
+  height: 24px;
+}
+
+.device[data-density="compact"] .name {
+  font-size: 12px;
+}
+
+.device[data-density="compact"] .state {
+  font-size: 11px;
+}
+
+.device[data-density="compact"] .deviceList {
+  padding: 2px 4px;
+}
+
+.device[data-density="compact"] .deviceRow {
+  height: 26px;
+}
+
+.device[data-density="compact"] .deviceRowMain {
+  gap: 6px;
+  padding: 0 6px;
+  font-size: 12px;
+}
+
+.device[data-density="compact"] .deviceChips {
+  margin: 0 8px 8px;
+}
+
+.device[data-density="compact"] .deviceChip {
+  height: 24px;
+  padding: 0 8px;
+  font-size: 11px;
+}
+
+.device[data-density="compact"] .deviceSwitch {
+  width: 36px;
+  height: 24px;
+}
+
+.device[data-density="compact"] .deviceSwitch::before {
+  inset: 5px 3px;
+}
+
+.device[data-density="compact"] .deviceSwitchKnob {
+  top: 7px;
+  left: 5px;
+  width: 10px;
+  height: 10px;
+}
+
+.device[data-density="compact"] .deviceSwitch[data-on="true"] .deviceSwitchKnob {
+  transform: translateX(16px);
+}
+
+.device[data-density="compact"] .deviceRunButton,
+.device[data-density="compact"] .deviceSelect {
+  height: 22px;
+  font-size: 11px;
+}
+
+.deviceHero {
+  display: flex;
+  gap: 14px;
+  height: 100%;
+  padding: 12px;
+}
+
+.deviceHero .bigPill {
+  height: 100%;
+}
+
+.deviceHeroSide {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+}
+
+.deviceHeroValue {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.deviceSteps {
+  display: flex;
+  gap: 4px;
+  height: 100%;
+}
+
+.deviceSteps[data-pending="true"] {
+  opacity: 0.7;
+}
+
+.deviceStep {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  cursor: pointer;
+  background: var(--track-strong);
+  border: 0;
+  border-radius: 4px;
+  transition: background 0.2s var(--ease);
+}
+
+.deviceStep:first-child {
+  border-radius: 999px 4px 4px 999px;
+}
+
+.deviceStep:last-child {
+  border-radius: 4px 999px 999px 4px;
+}
+
+.deviceStep[data-filled="true"] {
+  background: var(--accent);
+}
+
+/* The "off" segment before the speeds: a little wider than a speed, with a power icon; marked while the fan is off. */
+.deviceStepOff {
+  display: grid;
+  flex: 1.4 1 0;
+  place-items: center;
+  color: var(--secondary-ink);
+}
+
+/* Stacked for a tall pill: the "off" segment at the bottom, the highest speed on top, rounded at both ends. */
+.deviceSteps[data-axis="vertical"] {
+  flex-direction: column-reverse;
+}
+
+.deviceSteps[data-axis="vertical"] .deviceStep {
+  min-width: auto;
+  min-height: 0;
+}
+
+.deviceSteps[data-axis="vertical"] .deviceStep:first-child {
+  border-radius: 4px 4px 999px 999px;
+}
+
+.deviceSteps[data-axis="vertical"] .deviceStep:last-child {
+  border-radius: 999px 999px 4px 4px;
+}
+
+.deviceSteps[data-axis="vertical"] .deviceStep:only-child {
+  border-radius: 999px;
+}
+
+.deviceStepOff[data-off="true"] {
+  color: var(--ink);
+  background: var(--track-strong);
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.deviceStep:not(:disabled):hover {
+  background: color-mix(in srgb, var(--accent) 55%, var(--track-strong));
+}
+
+.deviceStep:disabled {
+  cursor: default;
+}
+
+.deviceStatus {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  align-items: center;
+}
+
+.deviceStatusIcon {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  color: var(--mantine-color-red-6);
+}
+
+.deviceDetailGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  grid-auto-rows: 150px;
+  gap: 8px;
+}
+
+.deviceDetailCell {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+
+.deviceDetailCell[data-main="true"] {
+  grid-row: span 2;
+  grid-column: span 2;
+}
+
+/* A control that needs a code gets the code field above it, and a row more for it. */
+.deviceDetailCell[data-code="true"] {
+  display: flex;
+  flex-direction: column;
+  grid-row: span 2;
+}
+
+.deviceDetailCell[data-code="true"][data-main="true"] {
+  grid-row: span 3;
+}
+
+.deviceDetailCell[data-domain="media_player"] {
+  display: flex;
+  flex-direction: column;
+}
+
+.deviceDetailCell:is([data-code="true"], [data-domain="media_player"]) > .measured {
+  flex: 1;
+  min-height: 0;
+}
+
+.deviceDetailReadings {
+  display: grid;
+  padding: 0;
+  margin: 12px 0 0;
+  list-style: none;
+  border-top: 1px solid var(--tile-border);
+}
+
+.deviceDetailReading {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 4px;
+  font-size: 13px;
+  border-bottom: 1px solid var(--tile-border);
+}
+
+.deviceDetailSpark {
+  position: relative;
+  flex: none;
+  width: 120px;
+  height: 28px;
+}
+
+.deviceDetailSpark .spark {
+  height: 100%;
+}
+
+.deviceHeader[data-bare="true"],
+.deviceHero[data-bare="true"] {
+  padding: 0;
+}
+
+/* Cover-first layout: the cover large and centered, with a soft glow in its own colors behind it. */
+.heroArt {
+  position: relative;
+  display: flex;
+  flex: none;
+  justify-content: center;
+}
+
+.heroGlow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  object-fit: cover;
+  pointer-events: none;
+  filter: blur(28px) saturate(1.5);
+  opacity: 0.55;
+  transform: translate(-50%, -46%) scale(1.02);
+}
+
+.art[data-hero="true"] {
+  z-index: 1;
+  border-radius: calc(var(--e-radius-inner) * 1.4);
+  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.8);
+}
+
+.headText[data-hero="true"] .name {
+  font-size: 1.1em;
+}

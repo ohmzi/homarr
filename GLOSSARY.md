@@ -23,6 +23,14 @@ _Avoid_: Column, gutter
 A grouping of items inside a layout; a root section anchors a lane, while a container section can be nested inside another section.
 _Avoid_: Group (that means people), category
 
+**Deck**:
+A container section that shows one deck card at a time; viewers switch cards from its footer, and it can rotate them on a timer.
+_Avoid_: Tab (that is a board header tab), stack, smart container
+
+**Deck card**:
+One page of a deck, holding its own items on the deck's grid.
+_Avoid_: Tab, state
+
 **Column**:
 The horizontal grid unit used to size and position items and container sections within a lane or section; unallocated empty spacing is a gap, not a column or lane.
 _Avoid_: Slot
@@ -56,8 +64,12 @@ A widget authored in JSX and installed from Workshop or written inside Homarr, w
 _Avoid_: Plugin, extension, userscript
 
 **Workshop**:
-The community exchange for publishing and installing Custom widgets.
+The community exchange for sharing Custom widgets and Custom themes.
 _Avoid_: Marketplace, store, registry
+
+**Custom theme**:
+Appearance overrides that can be shared through Workshop. An imported theme changes only its listed settings; the recipient chooses whether to replace their base preset or custom CSS.
+_Avoid_: Custom CSS, when referring to the whole theme
 
 ### Scheduling
 

@@ -4,6 +4,7 @@ import {
   backgroundImageAttachments,
   backgroundImageRepeats,
   backgroundImageSizes,
+  cornerStyleValues,
   widgetKinds,
 } from "@homarr/definitions";
 
@@ -35,9 +36,10 @@ export const assistantBoardSettingsChangesSchema = z
     backgroundImageAttachment: z.enum(backgroundImageAttachments.values).optional(),
     backgroundImageRepeat: z.enum(backgroundImageRepeats.values).optional(),
     backgroundImageSize: z.enum(backgroundImageSizes.values).optional(),
-    primaryColor: boardColorSchema.optional(),
-    secondaryColor: boardColorSchema.optional(),
+    primaryColor: boardColorSchema.nullable().optional(),
+    secondaryColor: boardColorSchema.nullable().optional(),
     opacity: z.number().min(0).max(100).optional(),
+    containerOpacity: z.number().int().min(0).max(100).nullable().optional(),
     customCss: z
       .string()
       .max(16_384)
@@ -46,7 +48,7 @@ export const assistantBoardSettingsChangesSchema = z
         "The complete resulting board stylesheet. Preserve existing rules from board_getBoardSettings unless the user explicitly asks to replace them.",
       ),
     iconColor: boardColorSchema.nullable().optional(),
-    itemRadius: z.enum(["xs", "sm", "md", "lg", "xl"]).optional(),
+    itemRadius: z.enum(cornerStyleValues).nullable().optional(),
     disableStatus: z.boolean().optional(),
   })
   .describe("Only the board fields the user asked to change.");

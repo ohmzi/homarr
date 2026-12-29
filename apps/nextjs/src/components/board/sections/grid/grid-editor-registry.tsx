@@ -42,11 +42,14 @@ export const createGridEntryElementStore = (): GridEntryElementStore => {
 
 export interface GridEditorRenderProps {
   sectionId: string;
+  cardId?: string;
   columnCount: number;
   rowCount: number;
   maxRowCount: number | null;
   placements: readonly SectionGridPlacement[];
   transactionPlacements: readonly SectionGridPlacement[];
+  minimumDisplayHeights?: ReadonlyMap<string, number>;
+  canvasScale?: number;
   className: string;
   section: Exclude<Section, { kind: "container" }> | ContainerSectionItem;
   items: SectionItem[];

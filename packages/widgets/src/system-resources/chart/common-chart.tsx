@@ -1,37 +1,42 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from "react";
-import { useEffect, useId, useRef, useState } from "react";
-import type { AreaChartSeries } from "@mantine/charts";
-import { AreaChart, LineChart } from "@mantine/charts";
-import { Card, Center, Group, Stack, Text, Tooltip, useComputedColorScheme, useMantineTheme } from "@mantine/core";
+import { useState } from "react";
+import { Box, Card, Center, Group, Stack, Text, Tooltip, useComputedColorScheme, useMantineTheme } from "@mantine/core";
 import { useElementSize, useHover, useMergedRef } from "@mantine/hooks";
-import type { YAxisProps } from "recharts";
 
 import { useRequiredBoard } from "@homarr/boards/context";
 import { zoomCompensatedSize } from "@homarr/ui";
 import type { TablerIcon } from "@homarr/ui";
 
 import type { LabelDisplayModeOption } from "..";
-import type { UsageThresholds } from "./usage-scale";
-import { buildUsageGradientStops, plotAreaFor, usageColorNames } from "./usage-scale";
+import { Sparkline } from "../../common/sparkline";
+import type { UsageScale } from "./usage-scale";
+import { buildUsageGradientStops, usageColorNames } from "./usage-scale";
 
 export const CommonChart = ({
   data,
-  dataKey,
   series,
   title,
   icon: Icon,
   labelDisplayMode,
   tooltipLabel,
-  yAxisProps,
+  yDomain,
   lastValue,
   chartType = "line",
   advanced = false,
   usageScale,
+  plain = false,
+  positions,
+  showValueWithoutHistory = false,
+  connectNulls = true,
 }: {
   data: Record<string, any>[];
-  dataKey: string;
-  series: AreaChartSeries[];
+  /** Where each row sits across the chart, 0 to 1 (by its time). Without them the rows are evenly spaced. */
+  positions?: readonly number[];
+  /** Shows the last value also in compact mode while there is no history to draw. */
+  showValueWithoutHistory?: boolean;
+  connectNulls?: boolean;
+  series: { name: string; color: string }[];
   title: ReactNode;
   icon: TablerIcon;
   labelDisplayMode: LabelDisplayModeOption;
@@ -39,13 +44,15 @@ export const CommonChart = ({
   // the datum under the cursor as it moves across multi-point data (e.g. memory's
   // used/available at that point), instead of always showing the latest value.
   tooltipLabel?: ReactNode | ((index: number) => ReactNode);
-  yAxisProps?: Omit<YAxisProps, "ref">;
+  yDomain?: readonly [number, number];
   lastValue?: string;
   chartType?: "line" | "area";
   advanced?: boolean;
   // Colour the line by its value: green below the caution threshold, orange up to the
   // critical one, red above. Only the parts that climb past a threshold change colour.
-  usageScale?: UsageThresholds & { series?: string; domain: readonly [number, number] };
+  usageScale?: UsageScale;
+  /** Draw directly on the widget without the inner card background, for a chart that fills its widget. */
+  plain?: boolean;
 }) => {
   const { ref: elementSizeRef, height } = useElementSize();
   const theme = useMantineTheme();
@@ -56,10 +63,14 @@ export const CommonChart = ({
 
   const opacity = board.opacity / 100;
   let backgroundColor = colorScheme === "dark" ? `rgba(57, 57, 57, ${opacity})` : `rgba(246, 247, 248, ${opacity})`;
+  if (plain) backgroundColor = "transparent";
   const cardStyle: CSSProperties = { overflow: "hidden" };
+  // Matches the previous Recharts layout: 5px root padding plus Recharts' default 5px plot margin.
   const chartRootStyle: CSSProperties = {
-    padding: 5,
-    borderRadius: theme.radius[board.itemRadius],
+    // A plain chart runs edge to edge; the widget card's rounded corners clip it.
+    padding: plain ? 0 : 10,
+    // A plain chart follows the widget card's own rounded clip instead of rounding a second time.
+    borderRadius: plain ? 0 : theme.radius[board.itemRadius ?? "default"],
   };
   if (advanced) {
     backgroundColor = "rgb(from var(--mantine-color-primaryColor-filled) r g b / calc(var(--opacity, 1) * 0.12))";
@@ -68,7 +79,6 @@ export const CommonChart = ({
     chartRootStyle.backgroundColor = backgroundColor;
   }
 
-  const ChartComponent = chartType === "line" ? LineChart : AreaChart;
   const showIcon = labelDisplayMode === "icon" || labelDisplayMode === "textWithIcon";
   const showText = labelDisplayMode === "text" || labelDisplayMode === "textWithIcon";
 
@@ -76,45 +86,31 @@ export const CommonChart = ({
   // instead of always showing the latest value while scrubbing across the chart.
   const [hoveredIndex, setHoveredIndex] = useState(data.length - 1);
 
-  // The gradient is positioned in the SVG's own coordinates, so it needs the height the
-  // chart actually rendered at rather than the card's.
-  const chartAreaRef = useRef<HTMLDivElement>(null);
-  const [svgHeight, setSvgHeight] = useState<number | null>(null);
-  useEffect(() => {
-    const measured = chartAreaRef.current?.querySelector("svg")?.getBoundingClientRect().height ?? 0;
-    setSvgHeight(measured > 0 ? measured : null);
-  }, [height, data]);
-  const gradientId = useId().replace(/:/g, "");
   const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (data.length <= 1) return;
     const rect = event.currentTarget.getBoundingClientRect();
     if (rect.width === 0) return;
     const ratio = (event.clientX - rect.left) / rect.width;
-    const index = Math.round(ratio * (data.length - 1));
+    const index = positions
+      ? positions.reduce(
+          (best, position, candidate) =>
+            Math.abs(position - ratio) < Math.abs((positions[best] ?? 0) - ratio) ? candidate : best,
+          0,
+        )
+      : Math.round(ratio * (data.length - 1));
     setHoveredIndex(Math.min(data.length - 1, Math.max(0, index)));
   };
 
-  const usageSeriesName = usageScale?.series ?? series[0]?.name;
-  const usageGradient =
-    usageScale && svgHeight !== null
-      ? {
-          id: gradientId,
-          area: plotAreaFor(svgHeight),
-          // Read through the theme so a themed palette is respected; the stops need real
-          // colors, not CSS variable references.
-          stops: buildUsageGradientStops(usageScale, usageScale.domain, {
-            ok: theme.colors[usageColorNames.ok[1]][usageColorNames.ok[0]],
-            caution: theme.colors[usageColorNames.caution[1]][usageColorNames.caution[0]],
-            critical: theme.colors[usageColorNames.critical[1]][usageColorNames.critical[0]],
-          }),
-        }
-      : null;
-  const paintedSeries =
-    usageGradient === null
-      ? series
-      : series.map((entry) =>
-          entry.name === usageSeriesName ? { ...entry, color: `url(#${usageGradient.id})` } : entry,
-        );
+  // Read through the theme so a themed palette is respected; the stops need real colors,
+  // not CSS variable references. The chart passes the range it drew, so both always agree.
+  const colorStops =
+    usageScale &&
+    ((domain: readonly [number, number]) =>
+      buildUsageGradientStops(usageScale, domain, {
+        ok: theme.colors[usageColorNames.ok[1]][usageColorNames.ok[0]],
+        caution: theme.colors[usageColorNames.caution[1]][usageColorNames.caution[0]],
+        critical: theme.colors[usageColorNames.critical[1]][usageColorNames.critical[0]],
+      }));
 
   // Clamp on read rather than syncing via an effect - handles data growing/shrinking
   // between renders (e.g. history resetting on integration change) without ever
@@ -132,7 +128,9 @@ export const CommonChart = ({
         style={cardStyle}
         p={0}
         bg={backgroundColor}
-        radius={board.itemRadius}
+        radius={plain ? 0 : (board.itemRadius ?? undefined)}
+        // The widget card already draws the border; a second one would show a card inside the card.
+        withBorder={!plain}
         onPointerMove={handlePointerMove}
       >
         {data.length > 1 && height > 40 && !hovered && (
@@ -146,21 +144,23 @@ export const CommonChart = ({
             wrap={"nowrap"}
             style={{ zIndex: 2, pointerEvents: "none" }}
             align="center"
+            maw="100%"
           >
             {showIcon && (
               <Icon
                 color="var(--mantine-color-dimmed)"
-                style={zoomCompensatedSize(height > 100 ? 20 : 14)}
+                style={{ ...zoomCompensatedSize(height > 100 ? 20 : 14), flexShrink: 0 }}
                 stroke={1.5}
               />
             )}
+            {/* On a narrow chart the title gives way first, so the value stays readable. */}
             {showText && (
-              <Text c={"dimmed"} size={height > 100 ? "md" : "xs"} fw={"bold"}>
+              <Text c={"dimmed"} size={height > 100 ? "md" : "xs"} fw={"bold"} truncate miw={0}>
                 {title}
               </Text>
             )}
             {lastValue && (
-              <Text c={"dimmed"} size={height > 100 ? "md" : "xs"} lineClamp={1}>
+              <Text c={"dimmed"} size={height > 100 ? "md" : "xs"} lineClamp={1} flex="none">
                 {lastValue}
               </Text>
             )}
@@ -188,7 +188,7 @@ export const CommonChart = ({
                   {title}
                 </Text>
               )}
-              {advanced && lastValue && (
+              {(advanced || showValueWithoutHistory) && lastValue && (
                 <Text size={height > 100 ? "md" : "xs"} fw={600} ta="center">
                   {lastValue}
                 </Text>
@@ -196,41 +196,20 @@ export const CommonChart = ({
             </Stack>
           </Center>
         ) : (
-          <ChartComponent
-            ref={chartAreaRef}
-            data={data}
-            dataKey={dataKey}
-            h={"100%"}
-            series={paintedSeries}
-            curveType="monotone"
-            tickLine="none"
-            gridAxis="none"
-            withXAxis={false}
-            withYAxis={false}
-            withDots={false}
-            bg={backgroundColor}
-            styles={{ root: chartRootStyle }}
-            withTooltip={false}
-            yAxisProps={yAxisProps}
-            fillOpacity={chartType === "area" ? 0.3 : undefined}
-          >
-            {usageGradient && (
-              <defs>
-                <linearGradient
-                  id={usageGradient.id}
-                  gradientUnits="userSpaceOnUse"
-                  x1={0}
-                  x2={0}
-                  y1={usageGradient.area.y1}
-                  y2={usageGradient.area.y2}
-                >
-                  {usageGradient.stops.map((stop, index) => (
-                    <stop key={index} offset={stop.offset} stopColor={stop.color} />
-                  ))}
-                </linearGradient>
-              </defs>
-            )}
-          </ChartComponent>
+          // Absolutely positioned so the SVG's intrinsic aspect ratio never sizes the surrounding grid cell.
+          <Box pos="absolute" top={0} left={0} right={0} bottom={0} bg={backgroundColor} style={chartRootStyle}>
+            <Sparkline
+              series={series.map(({ name, color }) => ({
+                color,
+                values: data.map((row) => row[name] as number | null | undefined),
+                positions,
+              }))}
+              yDomain={usageScale?.domain ?? yDomain}
+              colorStops={colorStops}
+              variant={chartType}
+              connectNulls={connectNulls}
+            />
+          </Box>
         )}
       </Card>
     </Tooltip.Floating>

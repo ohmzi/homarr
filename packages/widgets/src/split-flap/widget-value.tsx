@@ -80,18 +80,18 @@ const SystemHealthValue = ({ integrationIds, metric, onValue }: SplitFlapAdapter
   if (health !== null) {
     switch (metric) {
       case "cpu":
-        text = `${Math.round(health.cpuUtilization)}%`;
+        text = health.cpuUtilization === null ? null : `${Math.round(health.cpuUtilization)}%`;
         break;
       case "memory": {
-        const total = health.memUsedInBytes + health.memAvailableInBytes;
-        text = total === 0 ? null : `${Math.round((health.memUsedInBytes / total) * 100)}%`;
+        const { memUsedInBytes: used, memAvailableInBytes: available } = health;
+        text = used === null || !available ? null : `${Math.round((used / (used + available)) * 100)}%`;
         break;
       }
       case "load":
-        text = health.loadAverage === null ? null : health.loadAverage["1min"].toFixed(2);
+        text = health.loadAverage?.["1min"]?.toFixed(2) ?? null;
         break;
       case "uptime":
-        text = formatUptime(health.uptime);
+        text = health.uptime === null ? null : formatUptime(health.uptime);
         break;
       default:
         text = null;

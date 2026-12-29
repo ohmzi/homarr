@@ -1,5 +1,6 @@
 import { useCallback } from "react";
 
+import { useActiveBoardTabId } from "@homarr/boards/tabs";
 import { useUpdateBoard } from "@homarr/boards/updater";
 import type { ContainerSectionOptions } from "@homarr/validation/shared";
 
@@ -14,10 +15,11 @@ interface UpdateContainerOptions {
 
 export const useContainerActions = () => {
   const { updateBoard } = useUpdateBoard();
+  const activeTabId = useActiveBoardTabId();
 
   const addContainer = useCallback(() => {
-    updateBoard(addContainerCallback());
-  }, [updateBoard]);
+    updateBoard(addContainerCallback(activeTabId));
+  }, [activeTabId, updateBoard]);
 
   const updateContainer = useCallback(
     ({ containerId, newOptions }: UpdateContainerOptions) => {
@@ -33,7 +35,8 @@ export const useContainerActions = () => {
 
   const removeContainer = useCallback(
     (input: RemoveContainerInput) => {
-      updateBoard(removeContainerCallback(input));
+      const updated = updateBoard(removeContainerCallback(input));
+      return updated && !updated.sections.some((section) => section.id === input.id);
     },
     [updateBoard],
   );

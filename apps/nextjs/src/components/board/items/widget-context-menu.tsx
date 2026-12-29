@@ -1,9 +1,8 @@
 "use client";
 
 import type { MutableRefObject, ReactNode, RefObject } from "react";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Drawer, Group, Loader, Menu, Text, Tooltip } from "@mantine/core";
-import { useFocusReturn } from "@mantine/hooks";
+import { useCallback, useMemo, useState } from "react";
+import { Group, Loader, Menu, Text, Tooltip } from "@mantine/core";
 import { IconAlertTriangle, IconCircleCheck, IconMaximize, IconRefresh, IconSettings } from "@tabler/icons-react";
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { useIsFetching, useQueryClient } from "@tanstack/react-query";
@@ -21,7 +20,6 @@ import { getWidgetName } from "@homarr/definitions";
 import { translateIfNecessary } from "@homarr/translation";
 import type { TranslationFunction } from "@homarr/translation";
 import { useI18n } from "@homarr/translation/client";
-import { useIsMobile } from "@homarr/ui/hooks";
 import type {
   WidgetContextMenuAction,
   WidgetDataStatus,
@@ -35,13 +33,12 @@ import type { WidgetPreviewDimensions } from "@homarr/widgets/modals";
 
 import type { SectionItem } from "~/app/[locale]/boards/_types";
 import { useAdvancedFocus } from "../advanced-focus/context";
+import { useBoardEditorTools } from "../editor-tools";
 import { useBoardPermissions } from "../permissions/client";
-import { useItemActions } from "./item-actions";
+import { editItemCallback } from "./actions/edit-item";
+import { ItemMenuDropdown } from "./item-menu-dropdown";
 import { LazyWidgetEditModal, preloadWidgetEditModal } from "./lazy-widget-edit-modal";
 import { matchesWidgetItemQuery } from "./widget-query-scope";
-import classes from "./widget-context-menu.module.css";
-
-type ToggleOption = [key: string, option: { type: string; skipContextMenu?: boolean }];
 
 interface WidgetContextMenuProps {
   item: SectionItem;
@@ -57,7 +54,12 @@ interface WidgetContextMenuProps {
 export const WidgetContextMenu = (props: WidgetContextMenuProps) => {
   const { data: session } = useSession();
   const [isEditMode] = useEditMode();
+  const BoardItemContextMenu = useBoardEditorTools()?.BoardItemContextMenu;
   const settings = useSettings();
+
+  if (session && isEditMode && BoardItemContextMenu) {
+    return <BoardItemContextMenu {...props} />;
+  }
 
   if (
     !session ||
@@ -96,7 +98,6 @@ const WidgetContextMenuInner = ({
   const t = useI18n();
   const tMenu = useI18n("item.menu.label");
   const { openModal } = useModalAction(LazyWidgetEditModal);
-  const { updateItemOptions, updateItemAdvancedOptions, updateItemIntegrations } = useItemActions();
   const hasSupportedIntegrations = (definition.supportedIntegrations?.length ?? 0) > 0;
   const { data: integrationData = [], isPending } = clientApi.integration.all.useQuery(undefined, {
     enabled: hasSupportedIntegrations,
@@ -175,12 +176,13 @@ const WidgetContextMenuInner = ({
   );
 
   const toggleOptions = useMemo(() => {
-    if (!canConfigureWidget) return [];
-    const rawOptions = definition.createOptions(settings) as unknown as Record<string, ToggleOption[1]>;
-    return Object.entries(rawOptions).filter(
-      ([, option]) => option.type === "switch" && !option.skipContextMenu,
-    ) as ToggleOption[];
-  }, [canConfigureWidget, definition, settings]);
+    if (!canConfigureWidget || !menuOpened) return [];
+    return Object.entries(definition.createOptions(settings)).filter(([, option]) => {
+      if (option.type !== "switch") return false;
+      if (typeof option.skipContextMenu === "function") return !option.skipContextMenu(options);
+      return !option.skipContextMenu;
+    });
+  }, [canConfigureWidget, menuOpened, definition, settings, options]);
 
   const getWidgetContextActions = () =>
     definition.contextActions?.({
@@ -208,22 +210,7 @@ const WidgetContextMenuInner = ({
           integrationIds: item.integrationIds,
         },
         onSuccessfulEdit: (editResult) => {
-          updateItemOptions({ itemId: item.id, newOptions: editResult.options });
-          updateItemAdvancedOptions({ itemId: item.id, newAdvancedOptions: editResult.advancedOptions });
-          updateItemIntegrations({ itemId: item.id, newIntegrations: editResult.integrationIds });
-          persistBoard((previous) => ({
-            ...previous,
-            items: previous.items.map((boardItem) =>
-              boardItem.id !== item.id
-                ? boardItem
-                : {
-                    ...boardItem,
-                    options: editResult.options,
-                    advancedOptions: editResult.advancedOptions,
-                    integrationIds: editResult.integrationIds,
-                  },
-            ),
-          }));
+          persistBoard(editItemCallback(item.id, options, editResult));
         },
         onIntegrationSaved: handleRefetch,
         integrationData: integrationData.filter(
@@ -254,9 +241,6 @@ const WidgetContextMenuInner = ({
     persistBoard,
     previewDimensions,
     settings,
-    updateItemAdvancedOptions,
-    updateItemIntegrations,
-    updateItemOptions,
   ]);
 
   const handleToggle = useCallback(
@@ -288,7 +272,7 @@ const WidgetContextMenuInner = ({
       onChange={setMenuOpened}
     >
       <Menu.ContextMenu disabled={disabled}>{children}</Menu.ContextMenu>
-      <WidgetContextMenuDropdown opened={menuOpened} onClose={handleCloseMenu} title={getWidgetName(item.kind, t)}>
+      <ItemMenuDropdown opened={menuOpened} onClose={handleCloseMenu} title={getWidgetName(item.kind, t)}>
         {canOpenAdvancedFocus && (
           <>
             <Menu.Item closeMenuOnClick leftSection={<IconMaximize size={16} />} onClick={handleOpenAdvancedFocus}>
@@ -331,59 +315,8 @@ const WidgetContextMenuInner = ({
         >
           {tMenu("settings")}
         </Menu.Item>
-      </WidgetContextMenuDropdown>
+      </ItemMenuDropdown>
     </Menu>
-  );
-};
-
-interface WidgetContextMenuDropdownProps {
-  opened: boolean;
-  onClose: () => void;
-  title: string;
-  children: ReactNode;
-}
-
-const WidgetContextMenuDropdown = ({ opened, onClose, title, children }: WidgetContextMenuDropdownProps) => {
-  const isMobile = useIsMobile();
-
-  return (
-    <>
-      {(!isMobile || !opened) && <Menu.Dropdown>{children}</Menu.Dropdown>}
-      {isMobile && (
-        <WidgetContextMenuDrawer opened={opened} onClose={onClose} title={title}>
-          {children}
-        </WidgetContextMenuDrawer>
-      )}
-    </>
-  );
-};
-
-const WidgetContextMenuDrawer = ({ opened, onClose, title, children }: WidgetContextMenuDropdownProps) => {
-  const [mounted, setMounted] = useState(false);
-  const drawerOpened = opened && mounted;
-  useFocusReturn({ opened: drawerOpened });
-
-  useEffect(() => {
-    if (opened) setMounted(true);
-  }, [opened]);
-
-  if (!opened && !mounted) return null;
-
-  return (
-    <Drawer
-      opened={drawerOpened}
-      onClose={onClose}
-      onExitTransitionEnd={() => setMounted(false)}
-      returnFocus={false}
-      position="bottom"
-      size="min(80dvh, 40rem)"
-      title={title}
-      classNames={{ content: classes.mobileDrawerContent, body: classes.mobileDrawerBody }}
-    >
-      <div className={classes.mobileActionList} role="menu" aria-orientation="vertical" data-menu-dropdown>
-        {children}
-      </div>
-    </Drawer>
   );
 };
 
@@ -405,7 +338,7 @@ const WidgetContextMenuActions = ({
   onRefresh,
   t,
 }: WidgetContextMenuActionsProps) => {
-  const tMenu = useI18n("item.menu.label");
+  const tFields = useI18n("common.field");
   const tCommon = useI18n("common.action");
   const isQueryFetching =
     useIsFetching({
@@ -421,7 +354,7 @@ const WidgetContextMenuActions = ({
       {visibleWidgetActions.length > 0 && (
         <>
           {hasToggleOptions && <Menu.Divider />}
-          <Menu.Label>{tMenu("actions")}</Menu.Label>
+          <Menu.Label>{tFields("actions")}</Menu.Label>
           {visibleWidgetActions.map((action) => {
             const Icon = action.icon;
             return (

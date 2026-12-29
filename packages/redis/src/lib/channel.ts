@@ -33,14 +33,18 @@ const selectRedisClient = (options: RedisChannelOptions) => {
   return getSetClient;
 };
 
+const getSubPubChannelNames = (name: string) => ({
+  lastChannelName: `pubSub:last:${name}`,
+  channelName: `pubSub:${name}`,
+});
+
 /**
  * Creates a new pub/sub channel.
  * @param name name of the channel
  * @returns pub/sub channel object
  */
 export const createSubPubChannel = <TData>(name: string, { persist }: { persist: boolean } = { persist: true }) => {
-  const lastChannelName = `pubSub:last:${name}`;
-  const channelName = `pubSub:${name}`;
+  const { lastChannelName, channelName } = getSubPubChannelNames(name);
   return {
     /**
      * Subscribes to the channel and calls the callback with the last data saved - when present.
@@ -65,10 +69,11 @@ export const createSubPubChannel = <TData>(name: string, { persist }: { persist:
      * @param data data to be published
      */
     publishAsync: async (data: TData) => {
+      const serialized = superjson.stringify(data);
       if (persist) {
-        await requireRedisConnection(lastDataClient).set(lastChannelName, superjson.stringify(data));
+        await requireRedisConnection(lastDataClient).set(lastChannelName, serialized);
       }
-      await requireRedisConnection(publisher).publish(channelName, superjson.stringify(data));
+      await requireRedisConnection(publisher).publish(channelName, serialized);
     },
     getLastDataAsync: async () => {
       const data = await requireRedisConnection(lastDataClient).get(lastChannelName);
@@ -116,6 +121,46 @@ export const createListChannel = <TItem>(name: string) => {
      */
     addAsync: async (item: TItem) => {
       await requireRedisConnection(getSetClient).lpush(listChannelName, superjson.stringify(item));
+    },
+  };
+};
+
+/**
+ * Creates a list that keeps only its newest items.
+ * @param name name of the list
+ * @param options maximum number of items and redis client selection
+ */
+export const createBoundedListChannel = <TItem>(
+  name: string,
+  { maxItems, ...clientOptions }: RedisChannelOptions & { maxItems: number },
+) => {
+  const client = selectRedisClient(clientOptions);
+  return {
+    /**
+     * Add an item and drop the oldest items above the limit
+     */
+    pushAsync: async (item: TItem) => {
+      await (
+        await requireReadyRedisConnectionAsync(client)
+      )
+        .multi()
+        .lpush(name, superjson.stringify(item))
+        .ltrim(name, 0, maxItems - 1)
+        .exec();
+    },
+    /**
+     * Get the newest item, or null when the list is empty
+     */
+    getLatestAsync: async () => {
+      const item = await (await requireReadyRedisConnectionAsync(client)).lindex(name, 0);
+      return item === null ? null : superjson.parse<TItem>(item);
+    },
+    /**
+     * Get all items, newest first
+     */
+    getAllAsync: async () => {
+      const items = await (await requireReadyRedisConnectionAsync(client)).lrange(name, 0, -1);
+      return items.map((item) => superjson.parse<TItem>(item));
     },
   };
 };
@@ -224,20 +269,33 @@ export const createLockChannel = (name: string, options: RedisChannelOptions = {
       );
       return result === 1;
     },
-    setIfOwnedAsync: async <TData>(token: string, targetName: string, data: TData, ttlMs: number) => {
-      const client = selectedClient;
-      if (!client) return true;
+    setIfOwnedAsync: async <TData>(
+      token: string,
+      targetName: string,
+      data: TData,
+      ttlMs: number,
+      publication?: { startedAt: number; timeoutMs: number },
+    ) => {
+      if (!selectedClient) return true;
+      const client = await requireReadyRedisConnectionAsync(selectedClient);
+      let expiration = ttlMs;
+      if (publication) {
+        const [seconds, microseconds] = await client.time();
+        const elapsedMs = performance.now() - publication.startedAt;
+        const remainingTtlMs = Math.floor(ttlMs - elapsedMs);
+        if (elapsedMs >= publication.timeoutMs || remainingTtlMs <= 0) return "deadline-exceeded" as const;
+        expiration = Number(seconds) * 1000 + Math.floor(Number(microseconds) / 1000) + remainingTtlMs;
+      }
 
-      const result = await (
-        await requireReadyRedisConnectionAsync(client)
-      ).eval(
-        "if redis.call('get', KEYS[1]) ~= ARGV[1] then return 0 end redis.call('set', KEYS[2], ARGV[2], 'PX', ARGV[3]) return 1",
+      const result = await client.eval(
+        "if redis.call('get', KEYS[1]) ~= ARGV[1] then return 0 end redis.call('set', KEYS[2], ARGV[2], ARGV[3], ARGV[4]) return 1",
         2,
         name,
         targetName,
         token,
         superjson.stringify(data),
-        ttlMs,
+        publication ? "PXAT" : "PX",
+        expiration,
       );
       return result === 1;
     },
@@ -252,6 +310,27 @@ export const createLockChannel = (name: string, options: RedisChannelOptions = {
         targetName,
         token,
         superjson.stringify(data),
+      );
+      return result === 1;
+    },
+    publishPersistentIfOwnedAsync: async <TData>(
+      token: string,
+      targetName: string,
+      update: (previous: TData | null) => TData,
+    ) => {
+      if (!selectedClient) return false;
+      const { lastChannelName, channelName } = getSubPubChannelNames(targetName);
+      const client = await requireReadyRedisConnectionAsync(selectedClient);
+      const previous = await client.get(lastChannelName);
+      const serialized = superjson.stringify(update(previous ? superjson.parse<TData>(previous) : null));
+      const result = await client.eval(
+        "if redis.call('get', KEYS[1]) ~= ARGV[1] then return 0 end redis.call('set', KEYS[2], ARGV[2]) redis.call('publish', ARGV[3], ARGV[2]) return 1",
+        2,
+        name,
+        lastChannelName,
+        token,
+        serialized,
+        channelName,
       );
       return result === 1;
     },
@@ -518,6 +597,7 @@ const recoverIntegrationCacheOverflowAsync = async () => {
 
 export const getIntegrationCacheGenerationAsync = async (
   integrationId: string,
+  { fresh = false }: { fresh?: boolean } = {},
 ): Promise<IntegrationCacheGeneration> => {
   const cacheKey = integrationCacheGenerationKey(integrationId);
   const pendingInvalidation = pendingIntegrationCacheInvalidations.get(integrationId);
@@ -555,6 +635,7 @@ export const getIntegrationCacheGenerationAsync = async (
   const client = boundedCacheClient;
   return await getCachedGenerationAsync({
     cacheKey,
+    force: fresh,
     readAsync: async () => {
       if (!client) return null;
       const [globalGeneration, scopedGeneration] = await withCacheGenerationRedisTimeoutAsync(

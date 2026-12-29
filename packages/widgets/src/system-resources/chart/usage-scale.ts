@@ -35,7 +35,7 @@ export const usageColorNames = {
 } as const;
 
 export interface UsageScale extends UsageThresholds {
-  domain: [number, number];
+  domain: readonly [number, number];
 }
 
 /**
@@ -58,9 +58,6 @@ export const buildCeilingUsageScale = (ceiling: number): UsageScale => ({
   domain: [0, ceiling],
 });
 
-/** Recharts insets the plot by this much on every side when both axes are hidden. */
-const chartMargin = 5;
-
 /** Where a value sits on the plot, as a fraction of the plot's height (0 at the top). */
 export const valueToOffset = (value: number, domain: readonly [number, number]): number => {
   const [min, max] = domain;
@@ -69,7 +66,7 @@ export const valueToOffset = (value: number, domain: readonly [number, number]):
 };
 
 /**
- * The stops for a vertical gradient covering `svgHeight` pixels, with hard edges at the two
+ * The stops for a vertical gradient covering the plot, with hard edges at the two
  * thresholds: the offset before and after each threshold is the same, so the colour changes
  * abruptly at the threshold rather than blending across it.
  */
@@ -93,13 +90,3 @@ export const buildUsageGradientStops = (
     { offset: 1, color: colors.ok },
   ];
 };
-
-/**
- * The gradient's y range in the SVG's own coordinates: the plot area, which is the element
- * box inset by the chart's margin. Both axes are hidden on these charts, so the margin is
- * the same on every side.
- */
-export const plotAreaFor = (svgHeight: number): { y1: number; y2: number } => ({
-  y1: chartMargin,
-  y2: Math.max(chartMargin + 1, svgHeight - chartMargin),
-});

@@ -9,17 +9,22 @@ import { z } from "zod/v4";
 import type { RouterOutputs } from "@homarr/api";
 import { clientApi } from "@homarr/api/client";
 import { useSession } from "@homarr/auth/client";
+import { objectKeys } from "@homarr/common";
 import { revalidatePathActionAsync } from "@homarr/common/client";
+import type { IntegrationSecretKind } from "@homarr/definitions";
 import {
   getAllSecretKindOptions,
   getDefaultSecretKinds,
   getOptionalSecretKinds,
+  integrationSecretKindObject,
   invariantTechnicalLabels,
+  isLlamaCppKeyOverHttp,
 } from "@homarr/definitions";
 import { useZodForm } from "@homarr/form";
+import { AppUrlLabel } from "@homarr/forms-collection";
 import { useConfirmModal, useModalAction } from "@homarr/modals";
 import { AppSelectModal } from "@homarr/modals-collection";
-import { showErrorNotification, showSuccessNotification } from "@homarr/notifications";
+import { showErrorNotification, showSuccessNotification, showWarningNotification } from "@homarr/notifications";
 import { useI18n } from "@homarr/translation/client";
 import { Link } from "@homarr/ui";
 import { integrationUpdateSchema } from "@homarr/validation/integration";
@@ -42,8 +47,9 @@ export interface EditIntegrationFormHandle {
   isDirty: () => boolean;
 }
 
-const formSchema = integrationUpdateSchema.omit({ id: true, appId: true }).and(
+const formSchema = integrationUpdateSchema.omit({ id: true, appId: true, externalUrl: true }).and(
   z.object({
+    externalUrl: z.string(),
     app: z
       .object({
         id: z.string(),
@@ -85,6 +91,8 @@ export const EditIntegrationForm = ({
     initialValues: {
       name: integration.name,
       url: integration.url,
+      externalUrl: integration.externalUrl ?? "",
+      expectedApiKeyRevision: integration.apiKeyRevision,
       secrets: initialSecretsKinds.map((kind) => ({
         kind,
         value: integration.secrets.find((secret) => secret.kind === kind)?.value ?? "",
@@ -97,15 +105,24 @@ export const EditIntegrationForm = ({
     },
   });
   const { mutateAsync, isPending } = clientApi.integration.update.useMutation({
-    onError() {
+    onError(error) {
+      let message = tIntegration("page.edit.notification.error.message");
+      if (error.data?.code === "CONFLICT") {
+        message = tIntegration("page.edit.notification.error.conflict");
+      } else if (error.data?.error?.type === "missingSecret") {
+        message = tIntegration("page.edit.notification.error.missingSecret");
+      }
       showErrorNotification({
         title: tCommon("notification.update.error"),
-        message: tIntegration("page.edit.notification.error.message"),
+        message,
       });
     },
   });
   const [error, setError] = useState<null | AnyMappedTestConnectionError>(null);
+  const [removedOptionalKinds, setRemovedOptionalKinds] = useState<IntegrationSecretKind[]>([]);
   const errorRef = useRef<HTMLDivElement>(null);
+  const { getValues, isDirty, resetDirty, setValues } = form;
+  const isLlamaCpp = integration.kind === "llamacpp";
 
   const secretsMap = new Map(integration.secrets.map((secret) => [secret.kind, secret]));
 
@@ -134,10 +151,17 @@ export const EditIntegrationForm = ({
             kind: secret.kind,
             value: secret.value === "" ? null : secret.value,
           })),
-          // Optional secrets that were cleared are left out, which removes them from the integration.
-          ...optionalSecretKinds.flatMap((optionalKind) => {
+          ...optionalSecretKinds.flatMap((optionalKind): { kind: IntegrationSecretKind; value: string | null }[] => {
             const value = optionalSecrets.find((secret) => secret.kind === optionalKind)?.value.trim() ?? "";
-            return value.length > 0 ? [{ kind: optionalKind, value }] : [];
+            if (value) return [{ kind: optionalKind, value }];
+            if (
+              !integrationSecretKindObject[optionalKind].isPublic &&
+              !removedOptionalKinds.includes(optionalKind) &&
+              integration.secrets.some((secret) => secret.kind === optionalKind)
+            ) {
+              return [{ kind: optionalKind, value: null }];
+            }
+            return [];
           }),
         ],
         appId: app?.id ?? null,
@@ -154,11 +178,31 @@ export const EditIntegrationForm = ({
         return false;
       }
 
-      showSuccessNotification({
-        title: tCommon("notification.update.success"),
-        message: tIntegration("page.edit.notification.success.message"),
-      });
+      if (isLlamaCpp) {
+        const expectedApiKeyRevision = data?.apiKeyRevision;
+        const secrets = values.secrets.map(({ kind }) => ({ kind, value: "" }));
+        if (getValues().secrets[0]?.value === values.secrets[0]?.value) {
+          setValues({ secrets, expectedApiKeyRevision });
+        } else {
+          setValues({ expectedApiKeyRevision });
+        }
+        resetDirty({ ...values, app, optionalSecrets, secrets, expectedApiKeyRevision });
+      }
+
+      if (data?.cacheRefreshFailed) {
+        showWarningNotification({
+          title: tCommon("notification.update.success"),
+          message: tIntegration("page.edit.notification.cacheRefreshFailed"),
+        });
+      } else {
+        showSuccessNotification({
+          title: tCommon("notification.update.success"),
+          message: tIntegration("page.edit.notification.success.message"),
+        });
+      }
+      setRemovedOptionalKinds([]);
       void Promise.allSettled([utils.integration.invalidate(), utils.widget.invalidate()]);
+      if (isLlamaCpp && isDirty()) return false;
       onSuccess?.();
       if (!hideButtons) {
         void revalidatePathActionAsync("/manage/integrations").then(() => router.push("/manage/integrations"));
@@ -166,13 +210,20 @@ export const EditIntegrationForm = ({
       return true;
     },
     [
+      getValues,
       hasUrlSecret,
       hideButtons,
       integration.id,
+      integration.secrets,
+      isDirty,
+      isLlamaCpp,
+      removedOptionalKinds,
       optionalSecretKinds,
       mutateAsync,
       onSuccess,
+      resetDirty,
       router,
+      setValues,
       tCommon,
       tIntegration,
       utils.integration,
@@ -196,9 +247,12 @@ export const EditIntegrationForm = ({
             () => resolve(false),
           )();
         }),
-      isDirty: () => form.isDirty(),
+      isDirty: () =>
+        form.isDirty() ||
+        removedOptionalKinds.length > 0 ||
+        (isLlamaCpp && objectKeys(form.getValues()).some((field) => form.isDirty(field))),
     }),
-    [form, handleSubmitAsync],
+    [form, handleSubmitAsync, isLlamaCpp, removedOptionalKinds],
   );
 
   const isInitialSecretKinds =
@@ -210,8 +264,23 @@ export const EditIntegrationForm = ({
       <TextInput withAsterisk label={tCommon("field.name")} {...form.getInputProps("name")} />
 
       {hasUrlSecret ? null : (
-        <TextInput withAsterisk label={invariantTechnicalLabels.url} {...form.getInputProps("url")} />
+        <TextInput
+          withAsterisk
+          label={invariantTechnicalLabels.url}
+          description={
+            isLlamaCppKeyOverHttp(integration.kind, form.values.url, form.values.secrets) &&
+            tIntegration("secrets.apiKeyOverHttp")
+          }
+          {...form.getInputProps("url")}
+        />
       )}
+
+      <TextInput
+        label={<AppUrlLabel label={tIntegration("field.externalUrl.label")} />}
+        aria-label={tIntegration("field.externalUrl.label")}
+        description={tIntegration("field.externalUrl.description")}
+        {...form.getInputProps("externalUrl")}
+      />
 
       <Fieldset legend={tIntegration("secrets.title")}>
         <Stack gap="sm">
@@ -265,13 +334,43 @@ export const EditIntegrationForm = ({
               <Text c={"blue"}>{tIntegration("secrets.noSecretsRequired.text")}</Text>
             </Alert>
           )}
-          {optionalSecretKinds.map((optionalKind, index) => (
-            <IntegrationSecretInput
-              key={optionalKind}
-              kind={optionalKind}
-              {...form.getInputProps(`optionalSecrets.${index}.value`)}
-            />
-          ))}
+          {optionalSecretKinds.map((kind, index) => {
+            const input = (
+              <IntegrationSecretInput
+                key={kind}
+                kind={kind}
+                {...form.getInputProps(`optionalSecrets.${index}.value`)}
+              />
+            );
+            if (integrationSecretKindObject[kind].isPublic) return input;
+            const stored = secretsMap.get(kind);
+            const removed = removedOptionalKinds.includes(kind);
+            return (
+              <SecretCard
+                key={kind}
+                secret={removed || !stored ? { kind, value: null, updatedAt: null } : stored}
+                onRemove={
+                  stored && !removed
+                    ? () =>
+                        openConfirmModal({
+                          title: tIntegration("secrets.remove.title"),
+                          children: tIntegration("secrets.remove.message"),
+                          onConfirm: () => {
+                            setRemovedOptionalKinds((kinds) => [...kinds, kind]);
+                            form.setFieldValue(`optionalSecrets.${index}.value`, "");
+                          },
+                        })
+                    : undefined
+                }
+                onCancel={async () => {
+                  form.setFieldValue(`optionalSecrets.${index}.value`, "");
+                  return true;
+                }}
+              >
+                {input}
+              </SecretCard>
+            );
+          })}
         </Stack>
       </Fieldset>
 
@@ -300,7 +399,7 @@ export const EditIntegrationForm = ({
     return formFields;
   }
 
-  return <form onSubmit={form.onSubmit(async (values) => await handleSubmitAsync(values))}>{formFields}</form>;
+  return <form onSubmit={form.onSubmit((values) => handleSubmitAsync(values).catch(() => false))}>{formFields}</form>;
 };
 
 type FormType = z.infer<typeof formSchema>;

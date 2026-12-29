@@ -4,11 +4,11 @@ import { TRPCError } from "@trpc/server";
 import SuperJSON from "superjson";
 import { z } from "zod/v4";
 
-import { createId } from "@homarr/common";
+import { createId, FlattenError } from "@homarr/common";
 import { encryptSecret } from "@homarr/common/server";
 import { createLogger } from "@homarr/core/infrastructure/logs";
 import { ErrorWithMetadata } from "@homarr/core/infrastructure/logs/error";
-import { handleTransactionsAsync, eq, inArray, like, or } from "@homarr/db";
+import { and, eq, handleTransactionsAsync, inArray, like, lt, or } from "@homarr/db";
 import { getServerSettingByKeyAsync } from "@homarr/db/queries";
 import {
   apps,
@@ -43,6 +43,7 @@ import {
 import type { IntegrationKind, OnboardingLayoutPreset, WidgetKind } from "@homarr/definitions";
 import { onboardingCompleteSetupSchema, onboardingIntegrationDraftSchema } from "@homarr/validation/onboarding";
 
+import packageJson from "../../../../../package.json";
 import { onboardingClaimSettingKey } from "../../onboarding-claim";
 import { env } from "../../env";
 import { createTRPCRouter, onboardingClaimedProcedure, onboardingProcedure, publicProcedure } from "../../trpc";
@@ -51,6 +52,10 @@ import { getOnboardingOrFallbackAsync, nextOnboardingStepAsync } from "./onboard
 import { probeRuntimeCapabilitiesAsync } from "./capability-probes";
 
 const logger = createLogger({ module: "onboardRouter" });
+const setupLockKey = "__onboarding_setup_lock";
+const setupLockTtlMs = 5 * 60 * 1000;
+
+class OnboardingConnectionError extends FlattenError {}
 
 interface PortInfo {
   IP?: string;
@@ -180,7 +185,13 @@ export const onboardRouter = createTRPCRouter({
     const empty = { integrations: [] as DiscoveredIntegration[], apps: [] as DiscoveredApp[] };
 
     try {
-      const { createDockerSourceId, listDiscoveredContainersAsync, dockerLabels } = await import("@homarr/docker");
+      const {
+        createDockerSourceId,
+        listDiscoveredContainersAsync,
+        dockerLabels,
+        getContainerImageIconFallback,
+        getContainerImageIconNamePattern,
+      } = await import("@homarr/docker");
       const discovery = await listDiscoveredContainersAsync();
       const successfulHosts = discovery.hosts.filter((host) => host.status === "success");
       const unavailableHosts = discovery.hosts.filter((host) => host.status === "unavailable");
@@ -212,6 +223,22 @@ export const onboardRouter = createTRPCRouter({
         );
       };
 
+      const fallbackPatterns = [
+        ...new Set(
+          imageCandidates
+            .map((container) => extractContainerImageName(container.Image))
+            .filter((imageName) => !strictIconMatch(imageName))
+            .map(getContainerImageIconNamePattern)
+            .filter(Boolean),
+        ),
+      ].slice(0, 64);
+      const fallbackIcons =
+        fallbackPatterns.length > 0
+          ? await ctx.db.query.icons.findMany({
+              columns: { name: true, url: true },
+              where: or(...fallbackPatterns.map((pattern) => like(icons.name, pattern))),
+            })
+          : [];
       const discoveredIntegrations: DiscoveredIntegration[] = [];
       const discoveredApps: DiscoveredApp[] = [];
 
@@ -256,7 +283,7 @@ export const onboardRouter = createTRPCRouter({
       for (const container of imageCandidates) {
         const imageName = extractContainerImageName(container.Image);
         const containerName = container.Names[0]?.split("/")[1] ?? "Unknown";
-        const dbIcon = strictIconMatch(imageName);
+        const dbIcon = strictIconMatch(imageName) ?? getContainerImageIconFallback(imageName, fallbackIcons);
         const iconUrl = dbIcon?.url ?? cdnIconUrl(imageName.toLowerCase());
         const { url: suggestedUrl, publishedPort } = buildSuggestedUrl(container.Ports, container.host);
         const kind = matchIntegrationKindFromContainer({ image: container.Image, name: containerName });
@@ -318,7 +345,41 @@ export const onboardRouter = createTRPCRouter({
   completeSetup: onboardingProcedure
     .requiresStep("setup")
     .input(onboardingCompleteSetupSchema)
+    .use(async ({ ctx, next }) => {
+      const now = Date.now();
+      const expiresAt = new Date(now + setupLockTtlMs).toISOString();
+      const value = `${expiresAt}:${createId()}`;
+      const [lock] = await ctx.db
+        .insert(serverSettings)
+        .values({ settingKey: setupLockKey, value })
+        .onConflictDoUpdate({
+          target: serverSettings.settingKey,
+          set: { value },
+          setWhere: lt(serverSettings.value, new Date(now).toISOString()),
+        })
+        .returning({ key: serverSettings.settingKey });
+      if (!lock) {
+        throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "Onboarding setup is already in progress." });
+      }
+
+      const setupLock = and(eq(serverSettings.settingKey, setupLockKey), eq(serverSettings.value, value));
+      const result = await next({ ctx: { setupLock } });
+      if (!result.ok) {
+        await ctx.db
+          .delete(serverSettings)
+          .where(setupLock)
+          .catch((cause: unknown) => {
+            logger.warn(new ErrorWithMetadata("Unable to release onboarding setup lock", {}, { cause }));
+          });
+      }
+      return result;
+    })
     .mutation(async ({ ctx, input }) => {
+      const { current } = await getOnboardingOrFallbackAsync(ctx.db);
+      if (current !== "setup") {
+        throw new TRPCError({ code: "CONFLICT", message: "Onboarding setup was already completed." });
+      }
+
       const boardList = await ctx.db.query.boards.findMany({
         with: {
           sections: { with: { layouts: true } },
@@ -382,12 +443,13 @@ export const onboardRouter = createTRPCRouter({
               backgroundImageAttachment: "fixed",
               backgroundImageRepeat: "no-repeat",
               backgroundImageSize: "cover",
-              primaryColor: input.board.primaryColor,
-              secondaryColor: input.board.secondaryColor,
+              primaryColor: null,
+              secondaryColor: null,
               opacity: 100,
+              containerOpacity: null,
               customCss: null,
               iconColor: null,
-              itemRadius: input.board.itemRadius,
+              itemRadius: null,
               disableStatus: false,
               sections: [],
               layouts: pendingLayouts,
@@ -401,7 +463,7 @@ export const onboardRouter = createTRPCRouter({
         });
       }
 
-      await Promise.all(
+      const connectionChecks = await Promise.allSettled(
         input.integrations.map(async (integration) => {
           const result = await testConnectionAsync({
             id: stableOnboardingId("integration", integration.sourceId),
@@ -414,6 +476,15 @@ export const onboardRouter = createTRPCRouter({
             throw new TRPCError({ code: "BAD_REQUEST", message: error.message });
           });
           if (!result.success) {
+            if (integration.kind === "llamacpp" && integration.secrets.some((secret) => secret.kind === "apiKey")) {
+              throw new TRPCError({
+                code: "BAD_REQUEST",
+                cause: new OnboardingConnectionError("Could not verify the llama.cpp API key.", {
+                  failedIntegrationSourceId: integration.sourceId,
+                  type: result.error.type,
+                }),
+              });
+            }
             logger.warn("Creating onboarding integration after its connection test failed", {
               name: integration.name,
               kind: integration.kind,
@@ -422,6 +493,8 @@ export const onboardRouter = createTRPCRouter({
           }
         }),
       );
+      const failure = connectionChecks.find((check) => check.status === "rejected");
+      if (failure) throw failure.reason;
 
       const plannedIntegrationIds = input.integrations.map((integration) =>
         stableOnboardingId("integration", integration.sourceId),
@@ -446,7 +519,7 @@ export const onboardRouter = createTRPCRouter({
             url: integration.url,
             kind: integration.kind,
             appId,
-          } satisfies typeof integrations.$inferSelect,
+          } satisfies Omit<typeof integrations.$inferSelect, "externalUrl">,
           appRow: {
             id: appId,
             name: integration.name,
@@ -454,7 +527,7 @@ export const onboardRouter = createTRPCRouter({
             href: integration.url,
             pingUrl: integration.pingUrl ?? integration.url,
             description: integration.description ?? null,
-          } satisfies typeof apps.$inferSelect,
+          } satisfies Omit<typeof apps.$inferSelect, "dockerContainer">,
           secretRows: integration.secrets.map((secret) => ({
             kind: secret.kind,
             value: encryptSecret(secret.value),
@@ -473,7 +546,7 @@ export const onboardRouter = createTRPCRouter({
               href: app.href,
               pingUrl: app.pingUrl ?? app.href,
               description: app.description ?? null,
-            }) satisfies typeof apps.$inferSelect,
+            }) satisfies Omit<typeof apps.$inferSelect, "dockerContainer">,
         ),
       ];
       const plannedAppIds = plannedAppRows.map((app) => app.id);
@@ -985,14 +1058,24 @@ export const onboardRouter = createTRPCRouter({
         }
       }
 
-      const [currentAppearance, currentCulture, currentAnalytics, currentBoardSettings] = await Promise.all([
+      const [
+        currentAppearance,
+        currentCulture,
+        currentAnalytics,
+        currentBoardSettings,
+        currentBranding,
+        currentWhatsNew,
+      ] = await Promise.all([
         getServerSettingByKeyAsync(ctx.db, "appearance"),
         getServerSettingByKeyAsync(ctx.db, "culture"),
         getServerSettingByKeyAsync(ctx.db, "analytics"),
         getServerSettingByKeyAsync(ctx.db, "board"),
+        getServerSettingByKeyAsync(ctx.db, "branding"),
+        getServerSettingByKeyAsync(ctx.db, "whatsNew"),
       ]);
       const settingValues = {
         appearance: SuperJSON.stringify({ ...currentAppearance, defaultColorScheme: input.server.defaultColorScheme }),
+        branding: SuperJSON.stringify({ ...currentBranding, themeId: input.server.themeId }),
         culture: SuperJSON.stringify({ ...currentCulture, defaultLocale: input.server.defaultLocale }),
         analytics: SuperJSON.stringify({
           ...currentAnalytics,
@@ -1003,11 +1086,16 @@ export const onboardRouter = createTRPCRouter({
           homeBoardId: targetBoard.id,
           mobileHomeBoardId: targetBoard.id,
         }),
+        whatsNew: SuperJSON.stringify({ ...currentWhatsNew, lastSeenVersion: packageJson.version }),
       };
 
       await handleTransactionsAsync(ctx.db, {
         async handleAsync(db, schema) {
           await db.transaction(async (transaction) => {
+            const lock = await transaction.delete(schema.serverSettings).where(ctx.setupLock);
+            if (lock.rowCount !== 1) {
+              throw new TRPCError({ code: "CONFLICT", message: "Another request took over onboarding setup." });
+            }
             const transitionResult = await transaction
               .update(schema.onboarding)
               .set({ previousStep: "setup", step: "finish" })
@@ -1038,9 +1126,6 @@ export const onboardRouter = createTRPCRouter({
             }
             const boardValues = {
               name: targetBoardName,
-              primaryColor: input.board.primaryColor,
-              secondaryColor: input.board.secondaryColor,
-              itemRadius: input.board.itemRadius,
             };
             if (pendingBoardRow) {
               await transaction.insert(schema.boards).values({ ...pendingBoardRow, ...boardValues });
@@ -1100,6 +1185,10 @@ export const onboardRouter = createTRPCRouter({
         },
         handleSync(db) {
           db.transaction((transaction) => {
+            const lock = transaction.delete(serverSettings).where(ctx.setupLock).run();
+            if (lock.changes !== 1) {
+              throw new TRPCError({ code: "CONFLICT", message: "Another request took over onboarding setup." });
+            }
             const transitionResult = transaction
               .update(onboarding)
               .set({ previousStep: "setup", step: "finish" })
@@ -1128,9 +1217,6 @@ export const onboardRouter = createTRPCRouter({
             }
             const boardValues = {
               name: targetBoardName,
-              primaryColor: input.board.primaryColor,
-              secondaryColor: input.board.secondaryColor,
-              itemRadius: input.board.itemRadius,
             };
             if (pendingBoardRow) {
               transaction

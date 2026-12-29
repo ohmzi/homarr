@@ -1,57 +1,27 @@
 ---
 name: homarr-custom-widget
-description: Author, validate, preview, test, install, or configure API-backed Homarr Custom JSX v2 widgets.
+description: Author, repair, preview, install, or update Homarr Custom JSX v2 widgets. Use for an importable definition or for Workshop widget setup.
 ---
 
 # Homarr Custom Widget
 
-Author requested widgets with release context; validate, test, persist, and return artifacts.
+## Choose the workflow
 
-- Read primary API docs when missing/changed. Samples and successful previews are binding; load only needed schema, runtime,
-  security, or component context.
-- Batch unknown component searches/details. `contextAlreadyLoaded` reuses context; `phaseComplete` advances. Stop only for
-  genuine provider/model, lifecycle-service, or workbench-closure failure.
-- Community widgets use `customWidget_workshopSearch`, `customWidget_workshopGet`, and
-  `customWidget_workshopInstall`; configure and persist.
+- **Author or repair.** Use the [manifest schema](references/schema.md) for sources, requests, and options. Use the [runtime guide](references/runtime.md) for response paths, component props, and interactions. For an edit, open the existing widget and preserve its identity, bindings, and unrelated behavior. Follow the Statistics baseline in [AGENTS.md](../../../AGENTS.md#integration-contributions) when the request also adds a new integration.
+- **Workshop.** Use `customWidget_workshopSearch` and `customWidget_workshopGet` to identify the listing. When asked to install it, use `customWidget_workshopInstall` and configure its sources. For an installed widget update, use `customWidget_workshopCheckUpdate` and apply the reviewed revision with `customWidget_workshopUpdate`. Obtain explicit confirmation before accepting changed permissions or replacing local edits. Refresh the review if the revision or local state changes.
+- **Definition only.** Return one complete fenced `json` definition with a single JSX `template` string. If tools are unavailable, name the missing preview, rendering, or persistence evidence.
 
-Return one fenced `json` block with the complete definition; keep evidence prose outside it. The definition has keyed
-`sources`, `requests`, `template`, and optional `options`; actions are requests with `kind: "action"`.
+## Build the candidate
 
-- `sources.default` is required. HTTP has `baseUrl` and credential-free `auth`. Saved sources use `type: "integration"`/`integrationKind`;
-  Homarr holds credentials.
-- Saved integrations: discover kinds/full-access entries with `integration_getKinds`/`integration_all`, bind `integrationId`
-  before preview, omit URL/auth, and keep non-GET requests as actions.
-- Paths are slash-prefixed: strings use `{option:name}`/`{param:name}`; query/body uses `{"$option":"name"}`/`{"$param":"name"}`.
-  Loads use `trigger: "load"`; manual helpers use `trigger: "manual"`.
-- Actions stay manual; preserve `confirmation`, `permission`, and `invalidates`; DELETE requires full permission/confirmation.
-  `$param` is manual-only; `$option` may drive loads.
-- Load data.requestId/status.requestId with RefreshButton; status.requestId?.ok === false is error. Manual SubFetch never
-  populates data/status; its child receives (result, metadata) and renders its fields.
-- Options have `label`, `control`, `default`; installation config is `options.name`, never `inputs`. Request-bound TextInput,
-  Select, NumberInput, Pagination use literal `bind` + default and manual `SubFetch params` map `inputs.<name>` to `$param`.
-  Dependent pagination uses `defaultValue={1}`/`resetKey={inputs.query}`. Remove controls without an option/request/helper; guard arrays/nested with `??`;
-  preserve documented timezone values; use UTC only when the contract says UTC.
-- Templates are one expression: no imports, hooks, refs, raw HTML/events, browser requests, eval, recursion, IIFEs,
-  statement blocks, or arbitrary functions. Use registered component names; `Icon` may alias `TablerIcon`. Keep hierarchy,
-  theme tokens, useful states, and narrow/wide layouts purposeful.
+1. Reuse verified samples or shipped examples. Discover unknown names with `customWidget_findComponents` and batch the needed documents with `customWidget_getComponents`. Reuse `contextAlreadyLoaded` and advance on `phaseComplete`. Follow the tool's recovery instructions when a call cannot advance the workflow.
+2. Build a `homarr-custom-widget-v2` manifest with `sources.default`, keyed requests, and one JSX expression. Prefer `templateLines` for multiline tool input. For saved integrations, bind a matching integration that the user can configure. Keep credentials in Homarr and read the [security constraints](references/security.md) when a widget uses network access, authentication, or actions.
+3. Preserve real response shapes, identifiers, and units. Keep unknown values distinct from zero. Verify loading, empty, error, and success states. Bind controls to a request or visible selection, and check keyboard, touch, and responsive behavior for the affected controls.
 
-## Bounded lifecycle
+## Preview and save
 
-1. Build a credential-free definition from request, verified context, and sample. Preserve a migration's API path, method,
-   body, options, and behavior; omit unknown requests rather than guessing.
-2. Send the coherent complete definition directly to `customWidget_previewCreate`; it validates both manifest and JSX.
-   Use `customWidget_validateTemplate` only for isolated JSX diagnostics, never as a preview prerequisite. Use
-   `customWidget_previewReviseTemplate` for JSX-only corrections after a preview exists. In the Assistant wrapper, multiline
-   JSX uses `templateLines` and preview creation receives the complete definition.
-3. Test every returned query/simulated action once, batching independent queries. On a concrete schema/preview error, fix only
-   that field and retry `customWidget_previewCreate` with the corrected definition; use `customWidget_previewReviseTemplate`
-   only for JSX errors after a preview exists. Stop only for genuine provider/model, lifecycle-service, or
-   workbench-closure failure.
-4. If `previewCreate` used `definitionId`, persist with `customWidget_updateFromPreview`; otherwise use
-   `customWidget_createFromPreview`. Follow create `nextAction` once. Configure credentials in Homarr; never repeat plaintext
-   secrets.
+1. Validate the complete candidate with `customWidget_previewCreate`. Pass `definitionId` for an edit. Use `customWidget_validateTemplate` for isolated JSX diagnostics when needed.
+2. Configure sources in Homarr. Use `customWidget_previewQuery` for each returned query and `customWidget_previewAction` for each simulated action. Verify output paths and invocation parameters against the JSX. Run live actions only when explicitly requested.
+3. Fix concrete diagnostics. For manifest changes create a fresh preview. For JSX-only changes use `customWidget_previewReviseTemplate`. Repeat the preview checks affected by the change and satisfy the updated preview's save requirements. If a renderer is available, inspect the result at the relevant sizes.
+4. Restore unrelated changes reported in `removedFromSaved`. Acknowledge only removals the user requested and verify the saved behavior separately. When asked to persist, use `customWidget_updateFromPreview` for edits or `customWidget_createFromPreview` for new widgets. Follow `nextAction` once and report the verified result.
 
-## Delivery
-
-Report actual lifecycle results. If unavailable, add one post-artifact `Unverified:` line naming missing validation, preview,
-renderer, or persistence. Never claim rendering/persistence from schema checks.
+Stop a repeatedly stalled path once retries stop changing the evidence. Report which stage completed and what remains for the requested result.

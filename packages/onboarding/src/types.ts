@@ -5,6 +5,7 @@ import type { OnboardingStep } from "@homarr/definitions";
 export interface OnboardingEnvironment {
   version: string;
   currentStep: OnboardingStep;
+  setupRecovery?: "alreadyComplete" | "unconfirmed" | number;
   databaseDriver: "sqlite" | "postgresql";
   externalAuthEnabled: boolean;
   dockerConfigured: boolean;
@@ -15,7 +16,7 @@ export interface OnboardingEnvironment {
   mcpEndpoint: string;
   canConfigurePrivileged: boolean;
   hasUsers: boolean;
-  initialBoard: { id: string; name: string; primaryColor: string; secondaryColor: string } | null;
+  initialBoard: { id: string; name: string } | null;
   availableBoards: { id: string; name: string }[];
 }
 

@@ -23,7 +23,6 @@ import type { Board } from "./_types";
 import { BoardProviders } from "./_providers";
 import type { Params } from "./(content)/_creator";
 import { CustomCss } from "./(content)/_custom-css";
-import { BoardReadyProvider } from "./(content)/_ready-context";
 import { BoardMantineProvider } from "./(content)/_theme";
 
 const logger = createLogger({ module: "createBoardLayout" });
@@ -33,8 +32,10 @@ interface CreateBoardLayoutProps<TParams extends Params> {
   headerBoardEditAction?: JSX.Element;
   headerBoardSettingsAction?: JSX.Element;
   getInitialBoardAsync: (params: TParams) => Promise<Board>;
+  notFoundComponent?: () => Promise<JSX.Element>;
   withTour?: boolean;
   withCustomCss?: boolean;
+  withBoardTabs?: boolean;
 }
 
 export const createBoardLayout = <TParams extends Params>({
@@ -42,8 +43,10 @@ export const createBoardLayout = <TParams extends Params>({
   headerBoardEditAction,
   headerBoardSettingsAction,
   getInitialBoardAsync: getInitialBoard,
+  notFoundComponent: NotFoundComponent,
   withTour = false,
   withCustomCss = true,
+  withBoardTabs = false,
 }: CreateBoardLayoutProps<TParams>) => {
   const Layout = async ({
     params,
@@ -85,6 +88,8 @@ export const createBoardLayout = <TParams extends Params>({
           redirect("/auth/login");
         }
 
+        if (NotFoundComponent) return <NotFoundComponent />;
+
         logger.warn(error);
         notFound();
       }
@@ -106,26 +111,25 @@ export const createBoardLayout = <TParams extends Params>({
         initialViewportWidth={initialViewportWidth}
         canModify={hasChangeAccess}
       >
-        <BoardReadyProvider>
-          <BoardMantineProvider defaultColorScheme={colorScheme}>
-            <ModalProvider>
-              {withCustomCss && <CustomCss />}
-              <BoardTourGate enabled={shouldRunBoardTour}>
-                <ClientShell hasNavigation={false}>
-                  <MainHeader
-                    logo={<BoardLogo size={appShellLogoHeight} />}
-                    logoWithTitle={<BoardLogoWithTitle size="md" />}
-                    actions={headerActions}
-                    boardEditAction={headerBoardEditAction}
-                    boardSettingsAction={headerBoardSettingsAction}
-                    hasNavigation={false}
-                  />
-                  <AppShellMain data-advanced-focus-background>{children}</AppShellMain>
-                </ClientShell>
-              </BoardTourGate>
-            </ModalProvider>
-          </BoardMantineProvider>
-        </BoardReadyProvider>
+        <BoardMantineProvider defaultColorScheme={colorScheme}>
+          <ModalProvider>
+            {withCustomCss && <CustomCss />}
+            <BoardTourGate enabled={shouldRunBoardTour}>
+              <ClientShell hasNavigation={false}>
+                <MainHeader
+                  logo={<BoardLogo size={appShellLogoHeight} />}
+                  logoWithTitle={<BoardLogoWithTitle size="md" />}
+                  actions={headerActions}
+                  boardEditAction={headerBoardEditAction}
+                  boardSettingsAction={headerBoardSettingsAction}
+                  hasNavigation={false}
+                  withBoardTabs={withBoardTabs}
+                />
+                <AppShellMain data-advanced-focus-background>{children}</AppShellMain>
+              </ClientShell>
+            </BoardTourGate>
+          </ModalProvider>
+        </BoardMantineProvider>
       </BoardProviders>
     );
   };

@@ -4,6 +4,7 @@
       "navigationLabel": "Sissejuhatuse jaotised",
       "back": "Tagasi",
       "buildBoard": "Koosta minu paneel",
+      "draftWriteFailed": "",
       "common": {
         "unknownError": "Midagi läks valesti. Sinu valikud on endiselt alles; proovi uuesti."
       },
@@ -65,7 +66,6 @@
         "themeAuto": "Süsteem",
         "themeLight": "Hele",
         "themeDark": "Tume",
-        "serverOriginHelp": "Homarr kasutab seda aadressi tuvastatud teenuste URL-ide eeltäitmiseks. Iga teenust saab endiselt eraldi muuta.",
         "serverDescription": "See on otsetee, mitte piirang. Iga tuvastatud teenust saab endiselt muuta.",
         "serverOrigin": "Domeen, IP või pöördpuhvri tee",
         "serverOriginDescription": "Näited: home.lan, 192.168.1.10 või https://home.example.com/services. Vali all, kuidas iga teenus lisatakse.",
@@ -102,6 +102,8 @@
       "connect": {
         "title": "Ühenda see, mis muudab paneeli kasulikuks",
         "description": "Vali korraga mitu teenust. Dockeri sildid on esmatähtsad, kujutiste sobitamine täidab lüngad ning iga URL ja mandaat jääb ülevaadatavaks.",
+        "confirmServerAddress": "",
+        "serverAddressReviewed": "",
         "discoveredIntegrations": "Tuvastatud integratsioonieksemplarid ({count})",
         "detectedIntegrationLabel": "Impordi {name}, tuvastatud liigina {kind}",
         "detectedAppLabel": "Impordi tuvastatud rakendus {name}",
@@ -126,7 +128,8 @@
         "needsConfiguration": "Vajab seadistamist",
         "tested": "Ühendust on testitud",
         "testFailed": "Ühenduse test nurjus",
-        "incompleteConfirmation": "Lõpetamata integratsioonid jäetakse vahele. Kas jätkata ilma nendeta?"
+        "incompleteConfirmation": "Lõpetamata integratsioonid jäetakse vahele. Kas jätkata ilma nendeta?",
+        "skipIncomplete": ""
       },
       "board": {
         "title": "Kujunda paneel enne selle loomist",
@@ -142,13 +145,7 @@
         "secondaryColor": "Sekundaarne värv",
         "resetColors": "Lähtesta värvid",
         "radius": "Vidina nurga raadius",
-        "radiusOptions": {
-          "xs": "Tihe",
-          "sm": "Tagasihoidlik",
-          "md": "Tasakaalustatud",
-          "lg": "Ümar",
-          "xl": "Pehme"
-        },
+        "radiusOptions": {},
         "columns": "Paneeli veerud",
         "columnsDescription": "Veerud määravad horisontaalse ruudustiku, mida kasutatakse elementide suuruse ja asukoha määramiseks. Enamiku kasutajate jaoks piisab 12-st.",
         "columnCount": "{count, plural, one {# veerg} other {# veergu}}",
@@ -192,7 +189,6 @@
           "loginRequired": "Pärast seadistamist logige administraatorina sisse, et luua API-võti.",
           "configuration": "Kliendi konfiguratsioon",
           "copy": "Kopeeri konfiguratsioon",
-          "copied": "Kopeeritud",
           "advanced": "Ava MCP tööriistad, õigused ja seadistuse üksikasjad"
         }
       },
@@ -222,6 +218,7 @@
         "dockerWarningTitle": "Mõned Dockeri sildid muutusid seadistamise ajal",
         "dockerWarningDescription": "{count, plural, one {Valitud Dockeri tulemust ei saanud rakendada, sest selle teenus muutus, see oli suunatud teisele paneelile või vidin ei ühildunud} other {Valitud Dockeri tulemusi ei saanud rakendada, sest teenused muutusid, need olid suunatud teistele paneelidele või vidinad ei ühildunud}}.",
         "errorTitle": "Paneeli ei saanud luua",
+        "inProgress": "",
         "progress": {
           "applying": "Ühenduste testimine ja paneeli loomine",
           "done": "Teie paneel on valmis"
@@ -230,6 +227,11 @@
       "finish": {
         "title": "Teie esimene paneel on valmis.",
         "description": "Homarr ühendas teie valitud osad ja jättis ülejäänu muudetavaks. Avage paneel kohe; lühike rakendusesisene tuur näitab teile redigeerimisrežiimi, vidinaid, paigutusi ja otsingut.",
+        "recoveredTitle": "",
+        "alreadyComplete": "",
+        "unconfirmed": "",
+        "checkBoard": "",
+        "openSavedBoard": "",
         "openBoard": "Ava minu paneel",
         "manageTitle": "Halda",
         "manageDescription": "Viimistlege rakendusi, integratsioone, paneele, kasutajaid ja serveri seadeid.",
@@ -284,6 +286,13 @@
         "admin": {
           "title": "",
           "description": ""
+        },
+        "mode": {
+          "label": "",
+          "readOnly": "",
+          "readWrite": "",
+          "readOnlyDescription": "",
+          "readWriteDescription": ""
         },
         "credential": {
           "title": "",
@@ -804,14 +813,18 @@
         "examples": "Toetatud linkide näited",
         "requiresHandler": "Kohandatud protokollid nõuavad sinu seadmes nendega seotud rakendust."
       },
-      "description": {
-        "label": "Kirjeldus"
-      },
+      "description": {},
       "useDifferentUrlForPing": {
         "checkbox": {
           "label": "Kasuta pingi jaoks teist URL-i",
           "description": "Kasulik, kui Homarr pääseb ribalaiuse säästmiseks otse ligi sisemise hostinime või võrgu kaudu"
         }
+      },
+      "dockerContainer": {
+        "label": "",
+        "description": "",
+        "placeholder": "",
+        "unavailable": ""
       }
     },
     "action": {
@@ -858,7 +871,6 @@
       "source": "API allikas: {name}",
       "baseUrl": "Serveri URL",
       "networkScope": "Võrgule juurdepääs",
-      "save": "Salvesta API konfiguratsioon",
       "expires": "See ühekordne päring aegub ajal {time}."
     },
     "page": {
@@ -889,13 +901,12 @@
       "pasteImportHint": "Kleepige täielik kohandatud vidina JSON klahvikombinatsiooniga Ctrl+V või Command+V",
       "delete": "Kustuta kohandatud vidin",
       "deleteConfirm": "Kas oled kindel, et soovid „{name}“ kustutada? Seda toimingut ei saa tagasi võtta.",
-      "export": "Ekspordi",
       "duplicate": "Dubleeri",
       "aiPrompt": "Kujunda tehisintellekti abil",
+      "createAssisted": "",
       "copyAiPrompt": "Kopeeri tehisintellekti viip",
       "enable": "Luba",
       "disable": "Keela",
-      "menu": "Toimingud",
       "downloadSkill": "Vaata kohandatud vidina oskust",
       "publishWorkshop": "Avalda töötoas",
       "migrate": "Migreeri kohandatud vidin",
@@ -909,12 +920,9 @@
     "sourceSetupDialog": {
       "title": "Vidina allikate seadistamine",
       "description": "Vaata üle, millega see vidin ühendub, ning lisa või asenda selle krüptitud mandaadid.",
-      "credentialsRequired": "Päringud nurjuvad, kuni nõutud mandaadid on lisatud.",
-      "save": "Salvesta konfiguratsioon"
+      "credentialsRequired": "Päringud nurjuvad, kuni nõutud mandaadid on lisatud."
     },
-    "field": {
-      "description": "Kirjeldus"
-    },
+    "field": {},
     "editor": {
       "errorBoundary": {
         "title": "Midagi läks valesti"
@@ -924,7 +932,6 @@
         "format": "Vorminda",
         "insertStarter": "Lisa algmall",
         "redo": "Tee uuesti",
-        "copied": "Kopeeritud",
         "schema": "Skeem"
       },
       "reference": {
@@ -962,6 +969,20 @@
     },
     "workbench": {
       "configure": "Seadista",
+      "assisted": {
+        "modeLabel": "",
+        "mode": "",
+        "advancedMode": "",
+        "description": "",
+        "test": "",
+        "testDescription": "",
+        "importRequired": "",
+        "previewRequired": "",
+        "finalPreview": "",
+        "evidenceHelp": "",
+        "invalidSources": "",
+        "incompatibleSources": ""
+      },
       "sectionNavigation": "Kohandatud vidina jaotised",
       "widgetPreview": "Vidina eelvaade",
       "generalInformation": "Üldteave",
@@ -1005,7 +1026,6 @@
         "manifestFilename": "widget.json",
         "request": "Päring {count, number}",
         "requestId": "Päringu ID",
-        "type": "Allalaadimishalduri tüüp",
         "method": "Meetod",
         "source": "API-allikas",
         "run": "Käivita",
@@ -1013,7 +1033,7 @@
         "runManual": "SubFetchist",
         "permission": "Õigus",
         "path": "Tee",
-        "pathDescription": "Kasuta vidina suvandite jaoks „{option:name}“ ja väljakutse väärtuste jaoks „{param:name}“.",
+        "pathDescription": "Kasuta vidina suvandite jaoks „'{option:name}'“ ja väljakutse väärtuste jaoks „'{param:name}'“.",
         "requestDetails": "Päring, keha ja käitumine",
         "queryValues": "Päringu väärtused",
         "queryKey": "Päringu võti",
@@ -1042,7 +1062,6 @@
         "optionName": "Suvandi nimi",
         "label": "Silt",
         "control": "Juhtelement",
-        "description": "Kirjeldus",
         "default": "Vaikeväärtus",
         "optionDetails": "Piirangud ja dünaamilised valikud",
         "minimum": "Miinimum",
@@ -1079,7 +1098,6 @@
         "credentialRemovedDescription": "Salvestatud väärtus kustutati.",
         "primary": "Esmane API",
         "id": "Allika ID",
-        "name": "Töö nimetus",
         "baseUrl": "Baas-URL",
         "baseUrlError": {
           "invalid": "Sisesta täielik URL.",
@@ -1096,7 +1114,6 @@
         "remove": "Eemalda allikas ja selle päringud",
         "advanced": "Täpsemad seaded",
         "add": "Lisa veel üks API-allikas",
-        "sourceType": "Integratsioon",
         "manualSource": "HTTP-liides",
         "existingIntegration": "Olemasolev integratsioon",
         "integrationType": "Integratsiooni tüüp",
@@ -1108,9 +1125,11 @@
       "ai": {
         "title": "Loo või paranda mis tahes AI abil",
         "description": "Kui sul on API dokumentatsiooni URL, lisa see esmalt. Paranduste puhul käivita võimaluse korral eelvaade. Kopeeri viip mis tahes AI-sse; see võib küsida puuduvaid üksikasju. Kleebi selle lõplik JSON siia.",
+        "assistedDescription": "",
         "request": "Mida see vidin tegema peaks?",
         "documentationUrl": "API dokumentatsiooni URL (valikuline)",
         "paste": "Kleebi",
+        "pasteResponse": "",
         "response": "AI vastus",
         "manualCopyDescription": "Lõikelaua kasutamine pole saadaval. Vali allolev viip ja kopeeri see käsitsi.",
         "manualPasteDescription": "Lõikelaua kasutamine pole saadaval või kopeeritud vastus vajab parandamist. Kleebi AI JSON-vastus siia.",
@@ -1230,7 +1249,6 @@
       "migrationTitle": "Vaata üle migreeritud v2 asendus",
       "migrationDescription": "Vaata üle ja kinnita see loodud v2 määratlus. Kinnitamine asendab säilitatud v1 kirje aatomiliselt, jättes olemasolevad tahvlipaigutused sama vidina ID-ga seotuks.",
       "fileLabel": "Vali kohandatud vidina JSON-fail",
-      "name": "Töö nimetus",
       "origin": "Baaspäritolu",
       "authentication": "Autentimine",
       "networkScope": "Võrguskoop",
@@ -1250,8 +1268,6 @@
         "title": "See vidin võib muuta kaugandmeid",
         "description": "Vaata pärast importimist üle kõik nimega toimingud, päritud mandaadid ja hävitava toimingu kinnitused. Saladusi failis ei sisaldu."
       },
-      "cancel": "Tühista import",
-      "confirm": "Impordi vidin",
       "confirmMigration": "Kinnita v2 asendus"
     },
     "secret": {
@@ -1259,6 +1275,20 @@
       "username": "Kasutajanimi",
       "password": "Parool",
       "savedPlaceholder": "••••••• (salvestatud, jätmiseks tühjaks)"
+    },
+    "workshopUpdate": {
+      "title": "",
+      "apply": "",
+      "available": "",
+      "check": "",
+      "description": "",
+      "approvePermissions": "",
+      "pendingDescription": "",
+      "overwriteLocalChanges": "",
+      "installSeparate": "",
+      "communityWarning": "",
+      "updated": "",
+      "changedBeforeInstall": ""
     }
   },
   "workshop": {
@@ -1304,6 +1334,38 @@
     "useCss": "Impordi CSS",
     "importCss": "Impordi CSS töötoast",
     "importCssConfirm": "Kas asendada praegune kohandatud CSS failiga „{title}“? Midagi ei salvestata enne paneeli seadete salvestamist.",
+    "theme": {
+      "label": "",
+      "browse": "",
+      "browseHint": "",
+      "search": "",
+      "listLabel": "",
+      "empty": "",
+      "review": "",
+      "reviewCss": "",
+      "cssContent": "",
+      "importConfirm": "",
+      "cssWarning": "",
+      "useCss": "",
+      "usePreset": "",
+      "defaultPreset": "",
+      "noCss": "",
+      "noChanges": "",
+      "json": "",
+      "copyJson": "",
+      "pasteJson": "",
+      "copied": "",
+      "clipboardEmpty": "",
+      "manualPaste": "",
+      "manualCopy": "",
+      "backToThemes": "",
+      "loadDraft": "",
+      "share": "",
+      "shareHint": "",
+      "title": "",
+      "description": "Kirjeldus",
+      "published": ""
+    },
     "screenshotAlt": "{title} ekraanipilt {count, number}",
     "screenshotViewer": "{title} ekraanipiltide vaatur",
     "screenshotsLabel": "{title} ekraanipildid",
@@ -1314,8 +1376,8 @@
     "hideScreenshotThumbnails": "Peida ekraanipiltide pisipildid",
     "closeScreenshotViewer": "Sulge ekraanipiltide vaatur",
     "technicalDetails": "Tehnilised üksikasjad",
+    "integrations": "Integratsioonid",
     "sourceCode": "Töötoa kirje",
-    "export": "Ekspordi",
     "report": "Raporteeri",
     "reportTitle": "Raporteeri esildisest",
     "reportReason": "Põhjus",
@@ -1334,6 +1396,12 @@
       "inappropriate": "Sobimatu",
       "other": "Muu"
     },
+    "share": {
+      "title": "",
+      "description": "",
+      "action": "",
+      "dismiss": ""
+    },
     "publish": {
       "title": "Avalda töötoas",
       "introTitle": "Jaga seda vidinat kogukonnaga",
@@ -1346,8 +1414,6 @@
       "viewSubmission": "Vaata ja halda esildist",
       "done": "Tehtud",
       "signInHint": "Avaldamiseks oma töötoa identiteediga logi sisse.",
-      "titleField": "Pealkiri",
-      "descriptionField": "Kirjeldus",
       "screenshots": "Ekraanipildid",
       "screenshotsDescription": "Kuni viis PNG-, JPEG- või WebP-pilti",
       "screenshotsPlaceholder": "Vali ekraanipildid",
@@ -1410,11 +1476,7 @@
               "label": "Vali olemasolev rakendus"
             },
             "new": {
-              "title": "Uus",
-              "url": {
-                "label": "Äpi URL",
-                "description": "Veebiaadress, mille rakendus juhtpaneelilt avab"
-              }
+              "title": "Uus"
             }
           }
         }
@@ -1422,11 +1484,14 @@
       "edit": {
         "title": "Muuda {name} integratsiooni",
         "notification": {
+          "cacheRefreshFailed": "",
           "success": {
             "message": "Integratsioon edukalt salvestatud"
           },
           "error": {
-            "message": "Integratsiooni ei saanud salvestada"
+            "message": "Integratsiooni ei saanud salvestada",
+            "conflict": "",
+            "missingSecret": ""
           }
         },
         "app": {
@@ -1466,8 +1531,9 @@
         "label": "Seo olemasolev rakendus",
         "description": "Ühenda see integratsioon rakendusega, mida saad juba kasutada."
       },
-      "appHref": {
-        "placeholder": "Kohandatud rakenduse URL"
+      "externalUrl": {
+        "label": "",
+        "description": ""
       },
       "apiKeySettings": {
         "label": "Hangi API võti"
@@ -1535,6 +1601,27 @@
           "title": "Tundmatu viga",
           "description": "Tekkis tundmatu viga. Lisateabe vaatamiseks ava allolev põhjus"
         },
+        "frigate": {
+          "title": "",
+          "status": "",
+          "description": {
+            "cookie": "",
+            "profileMismatch": "",
+            "redirect": "",
+            "login": "",
+            "profile": "",
+            "stats": ""
+          }
+        },
+        "openmediavault": {
+          "title": "",
+          "description": {
+            "totpSecretRequired": "",
+            "totpSecretInvalid": "",
+            "totpVerificationFailed": "",
+            "unsupportedChallenge": ""
+          }
+        },
         "parse": {
           "title": "Sõelumisviga",
           "description": "Vastust ei saanud sõeluda. Kontrolli, et URL viitaks teenuse baas-URL-ile."
@@ -1542,6 +1629,10 @@
         "authorization": {
           "title": "Autoriseerimisviga",
           "description": "Päring ei olnud autoriseeritud. Kontrolli, et mandaadid oleksid õiged ja piisavate õigustega seadistatud."
+        },
+        "credentialVerificationUnavailable": {
+          "title": "",
+          "description": ""
         },
         "statusCode": {
           "title": "Vastuse viga",
@@ -1613,11 +1704,9 @@
             },
             "notification": {
               "success": {
-                "title": "Usaldatud sertifikaat",
                 "message": "Sertifikaat lisati usaldatud sertifikaatide loendisse"
               },
               "error": {
-                "title": "Sertifikaadi usaldamine ebaõnnestus",
                 "message": "Sertifikaadi lisamine usaldatud sertifikaatide loendisse ebaõnnestus"
               }
             }
@@ -1732,10 +1821,17 @@
         "tooltip": "Seda nõutavat saladust pole veel määratud"
       },
       "secureNotice": "Seda saladust ei saa pärast loomist enam hankida",
+      "fenrusDashboardNotice": "",
       "reset": {
         "title": "Lähtesta saladus",
         "message": "Kas oled kindel, et soovid selle saladuse lähtestada?"
       },
+      "totpNotice": "",
+      "remove": {
+        "title": "",
+        "message": ""
+      },
+      "apiKeyOverHttp": "",
       "noSecretsRequired": {
         "segmentTitle": "Saladusi pole",
         "text": "Selle integratsiooni jaoks pole saladusi vaja"
@@ -1764,6 +1860,10 @@
         "personalAccessToken": {
           "label": "Isiklik pääsutoken",
           "newLabel": "Uus isiklik pääsutoken"
+        },
+        "fenrusDashboardToken": {
+          "label": "",
+          "newLabel": ""
         },
         "topic": {
           "label": "Teema",
@@ -1817,9 +1917,9 @@
           "label": "Indekseerija parool",
           "newLabel": "Uus indekseerija parool"
         },
-        "wazuhDashboardUrl": {
-          "label": "Armatuurlaua URL (valikuline)",
-          "newLabel": "Uus armatuurlaua URL"
+        "totpSecret": {
+          "label": "",
+          "newLabel": ""
         }
       }
     },
@@ -1838,9 +1938,7 @@
     "search": "Otsi meediat",
     "field": {
       "preview": "Eelvaade",
-      "size": "Suurus",
-      "creator": "Looja",
-      "actions": "Juhtelemendid"
+      "creator": "Looja"
     },
     "action": {
       "upload": {
@@ -1881,9 +1979,19 @@
     }
   },
   "common": {
+    "tablerIconPicker": {
+      "auto": "Automaatne",
+      "chosen": "",
+      "search": "",
+      "category": "Kategooriad (või lisateave)",
+      "allCategories": "",
+      "count": "",
+      "none": ""
+    },
     "success": "Õnnestus",
     "beta": "Beeta",
     "error": "Viga",
+    "loadError": "",
     "action": {
       "add": "Lisa",
       "apply": "Rakenda",
@@ -1902,6 +2010,7 @@
       "discard": "Loobu",
       "close": "Sulge",
       "confirm": "Kinnita",
+      "confirmAgain": "",
       "continue": "Jätka",
       "previous": "Eelmine",
       "next": "Järgmine",
@@ -1918,7 +2027,9 @@
       "clearSearch": "Tühjenda otsing",
       "copy": "Kopeeri",
       "copied": "Kopeeritud",
-      "refresh": "Värskenda"
+      "refresh": "Värskenda",
+      "export": "Ekspordi",
+      "advanced": ""
     },
     "hidden": "",
     "pagination": {
@@ -1930,6 +2041,8 @@
     "here": "siin",
     "serviceUrlTemplate": {
       "serverTitle": "Tavaline serveriaadress",
+      "description": "",
+      "example": "",
       "urlModeLabel": "Teenuse aadressi muster",
       "hostPort": "Sama host, erinevad pordid",
       "subdomain": "Üks alamdomeen teenuse kohta",
@@ -1977,6 +2090,7 @@
       },
       "update": {
         "success": "Muudatused rakendati edukalt",
+        "boardConflict": "",
         "error": "Muudatusi ei saanud rakendada"
       },
       "transfer": {
@@ -2009,6 +2123,15 @@
         "assistant": "Assistent",
         "assistantThinking": "Mõtleb",
         "modifier": "Modifikaator"
+      }
+    },
+    "markdown": {
+      "alert": {
+        "note": "",
+        "tip": "",
+        "important": "",
+        "warning": "",
+        "caution": ""
       }
     },
     "dangerZone": "Ohtlike toimingute ala",
@@ -2047,7 +2170,9 @@
           "invalidFileName": "Sobimatu failinimi",
           "fileTooLarge": "Fail on liiga suur, maksimaalne suurus on {maxSize}",
           "invalidConfiguration": "Vigane seadistus",
-          "groupNameTaken": "Rühma nimi on juba kasutusel"
+          "groupNameTaken": "Rühma nimi on juba kasutusel",
+          "deckCardIdsUnique": "",
+          "deckItemOnOneCard": ""
         }
       }
     },
@@ -2063,7 +2188,18 @@
     "total": "Kokku",
     "filesystemUsage": "{count, plural, one {Kuva # failisüsteemi kasutus} other {Kuva # failisüsteemi kasutus}}",
     "field": {
-      "name": "Töö nimetus"
+      "name": "Töö nimetus",
+      "state": "Olek",
+      "size": "Suurus",
+      "actions": "Toimingud",
+      "source": "Allikas",
+      "title": "Pealkiri",
+      "description": "Kirjeldus",
+      "created": "Loodud",
+      "namespace": "Nimeruum",
+      "status": "Olek",
+      "architecture": "Arhitektuur",
+      "type": "Tüüp"
     },
     "label": {
       "new": "Uus"
@@ -2081,6 +2217,168 @@
       "searchEngines": "Otsingumootorid",
       "tasks": "Ülesanded",
       "users": "Kasutajad"
+    },
+    "cornerStyle": {
+      "options": {
+        "md": "Tasakaalus",
+        "lg": "Ümar",
+        "xs": "Tihe",
+        "sm": "Tagasihoidlik",
+        "xl": "Pehme"
+      }
+    },
+    "customTheme": {
+      "label": "",
+      "nothingFound": "",
+      "custom": "",
+      "customize": "",
+      "editor": {
+        "title": "",
+        "basedOn": "",
+        "preview": "",
+        "previewColorScheme": "",
+        "layout": "",
+        "typography": "",
+        "colors": "",
+        "json": "",
+        "defaultRadius": "",
+        "radiusHint": "",
+        "scale": "",
+        "spacing": "",
+        "radius": "",
+        "fontFamily": "",
+        "headingFont": "",
+        "monoFont": "",
+        "fontSizes": "",
+        "palette": {
+          "body": "",
+          "surface": "",
+          "hover": "",
+          "border": "",
+          "text": "",
+          "dimmed": "",
+          "primary": "",
+          "secondary": ""
+        },
+        "lockedPrimary": "",
+        "pickColor": "",
+        "autoContrast": "",
+        "luminanceThreshold": "",
+        "jsonHint": "",
+        "invalidJson": "",
+        "tooLong": "",
+        "copyJson": "",
+        "copied": "",
+        "discardJson": "",
+        "reset": "",
+        "apply": "",
+        "sampleTitle": "Juhtpaneel",
+        "sampleBadge": "",
+        "sampleText": "",
+        "sampleInput": "Otsing",
+        "sampleValue": "",
+        "sampleButton": ""
+      },
+      "studio": {
+        "title": "",
+        "saveTheme": "",
+        "searchControls": "",
+        "component": "",
+        "inheritedValue": "",
+        "resetControl": "",
+        "decreaseControl": "",
+        "increaseControl": "",
+        "chooseControl": "",
+        "layout": {
+          "spacing": "",
+          "radius": "",
+          "compact": "",
+          "normal": "",
+          "roomy": "",
+          "preset": "",
+          "none": "Pole",
+          "rounded": "",
+          "full": "",
+          "custom": "",
+          "advanced": ""
+        },
+        "previewSurface": "",
+        "previewFrame": "",
+        "loadingPreview": "",
+        "previewFailed": "",
+        "sampleBoard": "",
+        "components": "",
+        "overlays": "",
+        "typography": "",
+        "liveBoard": "",
+        "viewport": "",
+        "responsive": "",
+        "tablet": "",
+        "mobile": "Mobiilne",
+        "includeCustomCss": "",
+        "customCssHint": "",
+        "groups": {
+          "layout": "",
+          "typography": "",
+          "colors": "",
+          "surfaces": "",
+          "overlays": "",
+          "accessibility": "",
+          "css": ""
+        },
+        "controls": {
+          "defaultRadius": "",
+          "scale": "",
+          "spacing": "",
+          "radius": "",
+          "breakpoint": "",
+          "fontSizes": "",
+          "lineHeight": "",
+          "shadow": "",
+          "fontFamily": "",
+          "headingFont": "",
+          "monoFont": "",
+          "headingWeight": "",
+          "headingSize": "",
+          "fontSmoothing": "",
+          "body": "",
+          "surface": "",
+          "hover": "",
+          "border": "",
+          "text": "",
+          "dimmed": "",
+          "primary": "",
+          "secondary": "",
+          "autoContrast": "",
+          "luminanceThreshold": "",
+          "primaryShade": "",
+          "componentRadius": "",
+          "borderWidth": "",
+          "surfaceBackground": "",
+          "surfaceText": "",
+          "surfaceBorder": "",
+          "hoverBackground": "",
+          "hoverText": "",
+          "componentShadow": "",
+          "componentBorder": "",
+          "componentPadding": "",
+          "componentSize": "Suurus",
+          "componentVariant": "",
+          "overlayBlur": "",
+          "overlayOpacity": "",
+          "overlayColor": "",
+          "transitionDuration": "",
+          "headerBackground": "",
+          "respectReducedMotion": "",
+          "focusRing": "",
+          "cursorType": "",
+          "customCss": ""
+        },
+        "expandPreview": "",
+        "showControls": ""
+      },
+      "instanceDefault": "",
+      "useInstanceDefault": ""
     }
   },
   "section": {
@@ -2100,6 +2398,10 @@
       "scrollable": {
         "label": "Keritav",
         "description": "Hoia seda konteinerit määratud suuruses ja selle sisu mahutamiseks laienemise asemel keri sisu."
+      },
+      "autoExpand": {
+        "label": "",
+        "description": ""
       }
     },
     "action": {
@@ -2118,18 +2420,121 @@
         "collapse": "Ahenda"
       },
       "option": {
-        "title": {
-          "label": "Pealkiri"
-        },
+        "title": {},
         "customCssClasses": {
           "label": "Kohandatud css-klassid"
         },
         "borderColor": {
           "label": "Äärise värv"
+        },
+        "autoExpand": {
+          "item": {
+            "label": "",
+            "placeholder": ""
+          },
+          "inactiveDisplay": {
+            "collapsed": "",
+            "hidden": ""
+          },
+          "fitToContent": {
+            "label": "",
+            "description": ""
+          }
         }
       },
       "remove": {
-        "message": "Kas eemaldada see konteiner? Selle sisu liigub ümbritsevasse alasse."
+        "message": "Kas eemaldada see konteiner? Selle sisu liigub ümbritsevasse alasse.",
+        "blocked": ""
+      },
+      "editBar": {
+        "edit": ""
+      },
+      "deck": {
+        "roleDescription": "",
+        "choose": "",
+        "pause": "",
+        "resume": "",
+        "empty": "",
+        "renameHint": "",
+        "region": "",
+        "shortPosition": "",
+        "cardTitle": "",
+        "previous": "",
+        "next": "",
+        "menu": "",
+        "add": "",
+        "enable": "",
+        "rename": "",
+        "moveEarlier": "",
+        "moveLater": "",
+        "settings": "",
+        "remove": "",
+        "confirmRemove": "",
+        "confirmTurnOff": "",
+        "removeBlocked": "",
+        "turnOff": "",
+        "target": "",
+        "currentCard": "",
+        "error": {
+          "title": "",
+          "add": "",
+          "enable": "",
+          "rename": "",
+          "remove": "",
+          "reorder": "",
+          "restore": "",
+          "duplicate": ""
+        },
+        "fitToContentUnavailable": "",
+        "field": {
+          "title": ""
+        },
+        "option": {
+          "title": "",
+          "rotate": {
+            "label": "",
+            "description": ""
+          },
+          "intervalSeconds": {
+            "label": ""
+          },
+          "pauseOnHover": {
+            "label": ""
+          },
+          "resumeAfterSeconds": {
+            "label": "",
+            "description": ""
+          },
+          "firstCard": {
+            "label": "",
+            "option": {
+              "first": "",
+              "lastViewed": "",
+              "random": ""
+            }
+          },
+          "transition": {
+            "label": "",
+            "option": {
+              "roll": "",
+              "fade": "",
+              "none": "Pole"
+            }
+          },
+          "indicator": {
+            "label": "",
+            "option": {
+              "fill": "",
+              "dots": "",
+              "count": "",
+              "bar": "",
+              "none": "Pole"
+            }
+          },
+          "showTitle": {
+            "label": ""
+          }
+        }
       }
     }
   },
@@ -2144,8 +2549,7 @@
       "label": {
         "settings": "Seaded",
         "settingsFor": "{name} seaded",
-        "options": "Suvandid",
-        "actions": "Toimingud"
+        "options": "Suvandid"
       },
       "status": {
         "success": "Korras",
@@ -2170,7 +2574,8 @@
         "description": "Vali, kus vidin peaks asuma. Hiljem saad seda endiselt liigutada.",
         "mainCanvas": "Põhilõuend",
         "leftRail": "Vasak külgriba",
-        "rightRail": "Parem külgriba"
+        "rightRail": "Parem külgriba",
+        "unavailable": ""
       },
       "connectionStatus": {
         "ready": "Valmis",
@@ -2179,6 +2584,18 @@
       },
       "customWidget": "Kohandatud vidin",
       "standalone": "Eraldiseisev",
+      "integrationFilter": "",
+      "integrationNotConnected": "",
+      "workshop": {
+        "title": "",
+        "back": "",
+        "empty": "",
+        "noMatches": "",
+        "loading": "",
+        "integrationError": "",
+        "searchMore": "",
+        "installAndAdd": ""
+      },
       "missingIntegration": {
         "title": "Ühenda esmalt teenus",
         "noPermission": "See vidin vajab ühilduvat teenuseühendust. Palu administraatoril üks ühendada ja proovi siis uuesti."
@@ -2198,7 +2615,6 @@
     "selection": {
       "summary": "{count, plural, one {# valitud üksus} other {# valitud üksust}}",
       "selected": "{count, plural, one {# valitud} other {# valitud}}",
-      "copy": "Kopeeri",
       "copied": "{count, plural, one {# üksus kopeeriti lõikelauale} other {# üksust kopeeriti lõikelauale}}",
       "copyError": "Valitud üksusi ei saanud kopeerida. Sinu brauser ei pruugi lubada lõikelauale juurdepääsu.",
       "paste": "Kleebi",
@@ -2208,18 +2624,27 @@
       "pasteInvalid": "Lõikelaud ei sisalda kehtivaid Homarri paneeliüksusi.",
       "pasteUnavailable": "Kopeeritud üksused ei mahu sellele paneelile.",
       "removed": "{count, plural, one {# üksus eemaldati} other {# üksust eemaldati}}",
+      "confirmDelete": "",
+      "confirmCut": "",
+      "hiddenLocations": "",
+      "cut": "",
       "move": "Liiguta",
       "moveTo": "Liiguta valitud üksusi",
-      "delete": "Kustuta",
       "clear": "Tühjenda valik",
       "clearShortcut": "Tühjenda valik (Escape)",
+      "keyboardToggle": "",
       "saveErrorTitle": "Üksusi ei saanud uuendada",
       "saveErrorMessage": "Muudatusi ei saanud salvestada. Paneel värskendati.",
+      "draftSaveError": "",
       "moveUnavailableTitle": "Valitud üksusi ei saanud liigutada",
-      "moveUnavailableMessage": "Sihtkohas pole kogu valiku jaoks piisavalt ruumi."
+      "moveUnavailableMessage": "Sihtkohas pole kogu valiku jaoks piisavalt ruumi.",
+      "moveToTab": "",
+      "movedToTab": ""
     },
     "moveResize": {
       "title": "Liiguta / muuda suurust",
+      "sizeOverlap": "",
+      "rejected": "",
       "entryLabel": "{name}, veerg {column}, rida {row}",
       "target": {
         "numbered": "{name}, sihtkoht {index}",
@@ -2259,7 +2684,12 @@
         "integration": "Muuda integratsiooni"
       },
       "app": {
-        "propagationNotice": "Selle äpi muudatused rakenduvad kõigil juhtpaneelidel."
+        "propagationNotice": "Selle äpi muudatused rakenduvad kõigil juhtpaneelidel.",
+        "confirmDiscard": {
+          "title": "",
+          "message": "",
+          "confirm": ""
+        }
       },
       "integration": {
         "action": "Muuda ühendust",
@@ -2286,9 +2716,7 @@
           "label": "Integratsioonid",
           "removeLabel": "Eemalda integratsioon {name}"
         },
-        "title": {
-          "label": "Pealkiri"
-        },
+        "title": {},
         "customCssClasses": {
           "label": "Kohandatud css klassid"
         },
@@ -2304,6 +2732,36 @@
       "open": "Ava täpsem vaade",
       "close": "Sulge täpsem vaade",
       "label": "Vidina {widget} täpsem vaade"
+    },
+    "inPlace": {
+      "widgetLoadError": "",
+      "search": "",
+      "bestFit": "",
+      "moreWidgets": "",
+      "widgets": "",
+      "yourApps": "",
+      "createApp": "",
+      "addAppLink": "",
+      "createWidget": "",
+      "createWidgetDescription": "",
+      "createAppDescription": "",
+      "defaultFit": "",
+      "defaultFitDescription": "",
+      "defaultSize": "",
+      "defaultSizeDescription": "",
+      "emptyCells": "",
+      "preview": {
+        "error": "",
+        "loading": ""
+      },
+      "keyboard": {
+        "move": "",
+        "resize": "",
+        "pick": "",
+        "browse": "",
+        "moveDescription": "",
+        "resizeDescription": ""
+      }
     }
   },
   "widget": {
@@ -2347,7 +2805,30 @@
             "tooltip": "Kohtspikrina",
             "hidden": "Peidetud"
           }
+        },
+        "dockerContainer": {
+          "label": "",
+          "description": "",
+          "placeholder": "",
+          "disabled": "",
+          "unavailable": ""
         }
+      },
+      "docker": {
+        "action": {
+          "start": "",
+          "stop": ""
+        },
+        "notification": {
+          "startFailed": "",
+          "stopFailed": ""
+        },
+        "switch": {
+          "start": "",
+          "stop": ""
+        },
+        "stopped": "",
+        "notFound": ""
       },
       "error": {
         "notFound": {
@@ -2426,6 +2907,10 @@
         "hideHostname": {
           "label": "Peida hostinimed"
         },
+        "showFullUrls": {
+          "label": "",
+          "description": ""
+        },
         "withBorder": {
           "label": "Kuva ääris"
         },
@@ -2448,6 +2933,9 @@
         }
       },
       "empty": "Lisa vidina seadetes URL või rakendus",
+      "copyUrl": "",
+      "copied": "",
+      "copyFailed": "",
       "groups": {
         "label": "",
         "placeholder": "",
@@ -2540,6 +3028,10 @@
       "option": {
         "showToggleAllButtons": {
           "label": "Näita lülita kõik nuppe"
+        },
+        "fillAvailableSpace": {
+          "label": "",
+          "description": ""
         }
       },
       "error": {
@@ -2882,12 +3374,26 @@
         },
         "isBedrockServer": {
           "label": "Bedrocki server"
+        },
+        "provider": {
+          "label": "",
+          "description": ""
+        },
+        "showDetails": {
+          "label": ""
+        },
+        "showHistory": {
+          "label": "",
+          "description": ""
         }
       },
       "status": {
         "online": "Võrgus",
-        "offline": "Offline"
-      }
+        "offline": "Offline",
+        "stale": ""
+      },
+      "latencyHint": "",
+      "history": ""
     },
     "timetable": {
       "name": "Sõiduplaan",
@@ -2990,6 +3496,7 @@
         }
       },
       "saveFailed": "Märkme salvestamine nurjus",
+      "refreshFailed": "",
       "documentStats": "{words, plural, one {# sõna} other {# sõna}} · {characters, plural, one {# märk} other {# märki}}"
     },
     "anchorNote": {
@@ -3067,6 +3574,7 @@
     "smartHome-entityState": {
       "name": "Olemi olek",
       "description": "Kuva olemi olek ja lülita seda valikuliselt",
+      "selectEntity": "",
       "option": {
         "entityId": {
           "label": "Olemi ID"
@@ -3099,6 +3607,424 @@
       "error": {
         "loadFailed": "Olemuse laadimine nurjus",
         "toggleFailed": "Olemuse värskendamine nurjus"
+      }
+    },
+    "smartHome-controls": {
+      "name": "",
+      "description": "",
+      "option": {
+        "layoutMode": {
+          "label": "",
+          "option": {
+            "automatic": "",
+            "custom": ""
+          }
+        },
+        "customLayout": {
+          "label": ""
+        },
+        "presentation": {
+          "label": "",
+          "option": {
+            "entities": "",
+            "controlPanel": ""
+          }
+        },
+        "title": {
+          "label": "Pealkiri",
+          "description": ""
+        },
+        "blocks": {
+          "label": "",
+          "remove": ""
+        },
+        "roomDomains": {
+          "label": "",
+          "description": ""
+        },
+        "excludedEntityIds": {
+          "label": "",
+          "description": "",
+          "placeholder": ""
+        },
+        "groupByDevice": {
+          "label": "",
+          "description": ""
+        },
+        "readingOrder": {
+          "label": "",
+          "description": "",
+          "option": {
+            "automatic": "",
+            "manual": ""
+          }
+        },
+        "showDeviceKeyValue": {
+          "label": "",
+          "description": ""
+        },
+        "showDeviceGraph": {
+          "label": "",
+          "description": ""
+        },
+        "showSummary": {
+          "label": ""
+        },
+        "readOnly": {
+          "label": "",
+          "description": ""
+        },
+        "controlSize": {
+          "label": "",
+          "option": {
+            "auto": "",
+            "compact": "",
+            "large": "Suur"
+          }
+        },
+        "palette": {
+          "label": "",
+          "option": {
+            "boring": "",
+            "colorful": ""
+          }
+        }
+      },
+      "domain": {
+        "light": "",
+        "switch": "",
+        "fan": "",
+        "climate": "",
+        "humidifier": "",
+        "cover": "",
+        "valve": "",
+        "lock": "",
+        "alarm_control_panel": "",
+        "media_player": "",
+        "camera": "",
+        "vacuum": "",
+        "scene": "",
+        "script": "",
+        "automation": "",
+        "button": "",
+        "input_boolean": "",
+        "input_select": "",
+        "number": "",
+        "person": "",
+        "binary_sensor": "",
+        "sensor": "",
+        "weather": "",
+        "sun": "",
+        "update": ""
+      },
+      "block": {
+        "add": {
+          "rooms": "",
+          "entity": "",
+          "device": "",
+          "deviceLabel": "",
+          "devicePlaceholder": "",
+          "noDevices": "",
+          "duplicateDevice": "",
+          "deviceName": "",
+          "deviceEntities": "",
+          "roomsLabel": "",
+          "roomsPlaceholder": "",
+          "entityLabel": "",
+          "entityPlaceholder": "",
+          "merge": "",
+          "submit": "",
+          "duplicate": "",
+          "covered": ""
+        },
+        "kind": {
+          "entity": "",
+          "room": "",
+          "device": "",
+          "mergedRooms": "",
+          "unknown": ""
+        },
+        "entityCount": "",
+        "noArea": "",
+        "issue": {
+          "missing": "",
+          "otherSource": "",
+          "empty": ""
+        }
+      },
+      "preview": {
+        "empty": "",
+        "noMatches": "",
+        "summary": {
+          "lights": "",
+          "on": "",
+          "off": "",
+          "sensors": "",
+          "offline": ""
+        },
+        "otherSource": ""
+      },
+      "number": {
+        "decrease": "",
+        "increase": ""
+      },
+      "camera": {
+        "live": "",
+        "connecting": "",
+        "reconnecting": ""
+      },
+      "layout": {
+        "missing": "",
+        "emptyCard": "",
+        "empty": "",
+        "emptyEditing": "",
+        "summary": "",
+        "edit": "",
+        "needsIntegration": "",
+        "editor": {
+          "title": "",
+          "addCard": "",
+          "templateDevice": "",
+          "addTemplate": "",
+          "clear": "",
+          "preset": {
+            "plug": "",
+            "fan": "",
+            "climate": "",
+            "printer": "",
+            "overview": ""
+          },
+          "canvasEmpty": "",
+          "previewHint": "",
+          "noSelection": "",
+          "untitledCard": "",
+          "resize": "",
+          "moveElement": "",
+          "numberedCard": "",
+          "moveToCard": "",
+          "insert": "",
+          "insertElement": "",
+          "selectCardFirst": "",
+          "card": "",
+          "cardActions": "",
+          "elementOfCard": "",
+          "elementStyle": "",
+          "styleLikeCard": "",
+          "addEntity": "",
+          "advancedOptions": "",
+          "chooseEntity": "",
+          "moveCard": "",
+          "resizeElement": "",
+          "cardTitle": "",
+          "elements": "",
+          "addElement": "",
+          "onCard": "",
+          "elementLabel": "",
+          "view": "",
+          "showLabel": "",
+          "showIcon": "",
+          "icon": "",
+          "iconReset": "",
+          "viewGroups": {
+            "controls": "",
+            "readings": ""
+          },
+          "views": {
+            "control": "",
+            "tile": "",
+            "slider": "",
+            "pill": "",
+            "button": "",
+            "camera": "",
+            "value": "",
+            "group": "",
+            "chip": "",
+            "row": "",
+            "graph": "",
+            "status": "Olek",
+            "battery": "",
+            "progress": "",
+            "heading": "",
+            "divider": "",
+            "spacer": ""
+          },
+          "removeElement": "",
+          "removeCard": "",
+          "missingEntity": "",
+          "sectionParts": "",
+          "parts": {
+            "icon": "",
+            "cover": "",
+            "artist": "",
+            "progress": "",
+            "skip": "",
+            "volume": "",
+            "power": "",
+            "currentTemperature": "",
+            "stepper": "",
+            "modes": "",
+            "status": ""
+          },
+          "missingEntityHint": "",
+          "elementEntity": "",
+          "cardColors": "",
+          "colorsNeutral": "",
+          "colorsState": "",
+          "accent": "",
+          "readOnly": "",
+          "readOnlyHint": "",
+          "readOnlyCardHint": "",
+          "duplicate": "",
+          "duplicateCard": "",
+          "saveTemplate": "",
+          "templateName": "",
+          "save": "",
+          "cancel": "",
+          "myTemplates": "",
+          "deleteTemplate": "",
+          "undo": "",
+          "redo": "",
+          "share": "",
+          "shareHint": "",
+          "copied": "",
+          "copyLayout": "",
+          "download": "",
+          "importLayout": "",
+          "importPlaceholder": "",
+          "notApplied": "",
+          "noRoom": "",
+          "cardTooSmall": "",
+          "invalidPlacement": "",
+          "importInvalid": "",
+          "importApply": "",
+          "color": "",
+          "noColor": "",
+          "colorSaturation": "",
+          "colorHue": "",
+          "colorAlpha": "",
+          "colorFormat": "",
+          "customColor": "",
+          "colors": {
+            "primary": "",
+            "secondary": "",
+            "red": "",
+            "orange": "",
+            "yellow": "",
+            "green": "",
+            "teal": "",
+            "blue": "",
+            "violet": "",
+            "pink": "",
+            "gray": ""
+          },
+          "rulesHint": "",
+          "ruleOperator": "",
+          "ruleValue": "",
+          "removeRule": "",
+          "addRule": "",
+          "groupEntities": "",
+          "groupEntitiesHint": "",
+          "aggregate": "",
+          "aggregates": {
+            "sum": "",
+            "avg": "",
+            "min": "",
+            "max": "",
+            "on": ""
+          },
+          "sectionGraph": "",
+          "graphRange": "",
+          "ranges": {
+            "1": "",
+            "6": "",
+            "24": "",
+            "168": ""
+          },
+          "graphLines": "",
+          "showMinMax": "",
+          "graphScale": "",
+          "graphScaleHint": "",
+          "graphScaleMin": "",
+          "graphScaleMax": "",
+          "cameraLive": "",
+          "cameraLiveHint": "",
+          "sectionFormat": "",
+          "decimals": "",
+          "auto": "Automaatne",
+          "factor": "",
+          "unit": "",
+          "sectionRules": "",
+          "sectionVisibility": "",
+          "condition": "",
+          "conditionEntity": "",
+          "conditionOwnEntity": "",
+          "conditionValue": "",
+          "conditionCollapse": "",
+          "conditionCollapseHint": "",
+          "headingText": "",
+          "align": "",
+          "alignAuto": "Automaatne",
+          "alignStart": "",
+          "alignCenter": "",
+          "alignEnd": ""
+        }
+      },
+      "device": {
+        "device": "",
+        "onThisDevice": "",
+        "showDetails": "",
+        "run": "",
+        "step": "",
+        "turnOff": "",
+        "online": "",
+        "offline": "",
+        "battery": "",
+        "batteryLow": "",
+        "batteryWarning": "",
+        "slider": {
+          "brightness": "",
+          "speed": "",
+          "position": ""
+        },
+        "toggle": "",
+        "media": {
+          "previous": "",
+          "next": "",
+          "play": "",
+          "pause": "",
+          "volume": ""
+        },
+        "decrease": "",
+        "increase": "",
+        "more": "",
+        "moreDetails": ""
+      },
+      "live": {
+        "loading": "",
+        "error": "",
+        "retry": "",
+        "actionFailed": "",
+        "actionUnconfirmed": "",
+        "unconfirmed": "",
+        "selectionLimit": "",
+        "unknownError": ""
+      },
+      "inline": {
+        "open": "",
+        "title": "",
+        "handle": "",
+        "empty": "",
+        "add": "",
+        "close": ""
+      },
+      "media": {
+        "controls": "",
+        "turnOn": "",
+        "turnOff": "",
+        "mute": "",
+        "unmute": "",
+        "input": "",
+        "inputPlaceholder": ""
       }
     },
     "smartHome-executeAutomation": {
@@ -3401,6 +4327,67 @@
         "cluster": "Klaster"
       },
       "option": {
+        "visibleStorageVolumes": {
+          "description": ""
+        },
+        "sources": {
+          "selectAll": "",
+          "clear": "",
+          "search": "",
+          "more": "",
+          "collapse": ""
+        },
+        "presentation": {
+          "label": "",
+          "description": "",
+          "adaptive": "",
+          "list": "",
+          "table": "",
+          "cards": "",
+          "history": ""
+        },
+        "healthFilter": {
+          "label": ""
+        },
+        "systemSort": {
+          "label": "",
+          "configured": "",
+          "name": "",
+          "attention": "",
+          "cpu": "",
+          "memory": "",
+          "storage": "",
+          "provider": ""
+        },
+        "density": {
+          "label": "",
+          "auto": "",
+          "compact": "",
+          "comfortable": ""
+        },
+        "metricOrder": {
+          "label": "",
+          "add": "",
+          "automatic": "",
+          "customize": "",
+          "reset": "",
+          "reorder": "",
+          "position": "",
+          "remove": "",
+          "removeNamed": ""
+        },
+        "historyWindow": {
+          "label": ""
+        },
+        "cpuThreshold": {
+          "label": ""
+        },
+        "memoryThreshold": {
+          "label": ""
+        },
+        "storageThreshold": {
+          "label": ""
+        },
         "fahrenheit": {
           "label": "CPU temperatuur Fahrenheitis"
         },
@@ -3431,7 +4418,9 @@
           "label": "Nähtavad klastri jaotised"
         },
         "sectionIndicatorRequirement": {
-          "label": "Jaotise näidiku nõue"
+          "label": "Jaotise näidiku nõue",
+          "all": "",
+          "any": ""
         }
       },
       "popover": {
@@ -3501,10 +4490,136 @@
         },
         "table": {
           "header": {
-            "name": "Nimi",
             "node": "Sõlm"
           }
         }
+      },
+      "rework": {
+        "systems": "",
+        "sources": "",
+        "selectSystem": "",
+        "unavailable": "",
+        "unavailableDescription": "",
+        "stale": "",
+        "recentActivity": "",
+        "observedHistory": "",
+        "historyWindow": "",
+        "history5m": "",
+        "history15m": "",
+        "waitingHistory": "",
+        "historyIntervalTooLong": "",
+        "cpu": "",
+        "memory": "",
+        "memoryUsed": "",
+        "memoryAvailable": "",
+        "cpuTemperature": "",
+        "network": "",
+        "download": "",
+        "upload": "",
+        "storage": "",
+        "capacity": "",
+        "diskHealth": "",
+        "poolHealth": "",
+        "volumeHealth": "",
+        "name": "Töö nimetus",
+        "temperature": "",
+        "healthy": "",
+        "attention": "",
+        "unknown": "",
+        "storageSpace": "",
+        "capacityUnknown": "",
+        "graphics": "",
+        "gpuUsage": "",
+        "gpuMemory": "",
+        "gpuTemperature": "",
+        "fanSpeed": "",
+        "uptime": "",
+        "uptimeDays": "",
+        "uptimeHours": "",
+        "uptimeMinutes": "",
+        "processor": "",
+        "version": "",
+        "loadAverage": "",
+        "reboot": "",
+        "updates": "",
+        "diskIssues": "",
+        "noMetrics": "",
+        "saveFailed": "",
+        "saveFailedMessage": "",
+        "clusterResources": "",
+        "resourceStatus": "Olek",
+        "clusterUnavailable": "",
+        "clusterRetry": "",
+        "clusterStorage": "",
+        "clusterCores": "",
+        "clusterActive": "",
+        "noClusterResources": "",
+        "resourceNetwork": "",
+        "resourceDiskIO": "",
+        "nodeUptime": "",
+        "inspectResource": "",
+        "received": "",
+        "sent": "",
+        "read": "",
+        "written": "",
+        "refreshFailed": "",
+        "refreshPending": "",
+        "cpuAverage": "",
+        "columns": "",
+        "moveColumnEarlier": "",
+        "moveColumnLater": "",
+        "narrowColumn": "",
+        "widenColumn": "",
+        "columnWidth": "",
+        "automaticWidth": "",
+        "resetLayout": "",
+        "thisSession": "",
+        "volumeCount": "",
+        "gpuCount": "",
+        "system": "",
+        "inspectSystem": "",
+        "attentionCount": "",
+        "allSystems": "",
+        "filterSystems": "",
+        "noAttention": "",
+        "inspectHint": "",
+        "pageRange": "",
+        "previousPage": "",
+        "nextPage": "",
+        "mostUsedVolume": "",
+        "details": "",
+        "highStorage": "",
+        "highCpu": "",
+        "highMemory": "",
+        "freeSpace": "",
+        "closeSystemDetails": "",
+        "staleShort": "",
+        "historyMetric": "",
+        "resourceOverview": "",
+        "resourcePlacement": "",
+        "resourcePage": "",
+        "resourcePrevious": "",
+        "resourceNext": "",
+        "systemInfo": "",
+        "systemSections": "",
+        "previousItems": "",
+        "nextItems": "",
+        "unavailableHistory": "",
+        "advancedCompare": "",
+        "advancedHistory": "",
+        "advancedViews": "",
+        "advancedSort": "",
+        "advancedWidgetOrder": "",
+        "advancedInspect": "",
+        "advancedNoHistory": "",
+        "advancedNoStorage": "",
+        "clusterWorkloads": "",
+        "clusterNodeComparison": "",
+        "clusterOfflineNodes": "",
+        "clusterWorkloadCount": "",
+        "clusterAllWorkloads": "",
+        "clusterStorageRisk": "",
+        "clusterInspectNode": ""
       }
     },
     "dockerContainers": {
@@ -3531,8 +4646,6 @@
         },
         "defaultSort": {
           "option": {
-            "name": "Nimi",
-            "state": "Olek",
             "cpuUsage": "CPU kasutus",
             "memoryUsage": "Mälukasutus"
           }
@@ -3550,6 +4663,34 @@
     },
     "coolify": {
       "description": "Ülevaade sinu Coolify eksemplari serveritest ja rakendustest",
+      "summary": {
+        "needsAttention": "",
+        "inProgress": "",
+        "unknown": "",
+        "healthy": "",
+        "empty": "",
+        "healthyDetail": "",
+        "more": "",
+        "moreInstances": ""
+      },
+      "details": {
+        "tabs": "",
+        "overview": "",
+        "search": "",
+        "serviceApplications": ""
+      },
+      "overview": {
+        "projects": "",
+        "resources": "",
+        "attention": "",
+        "ready": "",
+        "noProjects": "",
+        "projectsUnavailable": "",
+        "moreProjects": "",
+        "running": "",
+        "resourceCount": "",
+        "environmentCount": ""
+      },
       "option": {
         "showServers": {
           "label": "Näita servereid"
@@ -3581,7 +4722,13 @@
       },
       "source": {
         "url": "Allikas: {url}",
-        "unavailable": "{source}: pole saadaval"
+        "unavailable": "{source}: pole saadaval",
+        "unavailableCount": ""
+      },
+      "kind": {
+        "server": "",
+        "application": "",
+        "service": ""
       },
       "instances": {
         "title": "Eksemplarid"
@@ -3598,6 +4745,7 @@
         "exited": "Väljunud",
         "starting": "Käivitub",
         "restarting": "Taaskäivitub",
+        "unhealthy": "",
         "unknown": "Teadmata",
         "online": "Võrgus",
         "offline": "Võrgust väljas",
@@ -3803,6 +4951,9 @@
       }
     },
     "common": {
+      "refreshInterval": {
+        "label": ""
+      },
       "location": {
         "query": "Linn / postiindeks",
         "latitude": "Laiuskraad",
@@ -3934,6 +5085,10 @@
         "showLocation": {
           "label": "Kuva asukohta",
           "description": "Kuva, kas voog on sinu kohtvõrgus või laivõrgus"
+        },
+        "detailedSessionLimit": {
+          "label": "",
+          "description": ""
         }
       },
       "footer": {
@@ -3943,9 +5098,7 @@
       "items": {
         "currentlyPlaying": "Praegu esitatakse",
         "user": "",
-        "name": "Nimi",
         "id": "Id",
-        "status": "Olek",
         "directPlay": "Otseesitus",
         "directStream": "Otsevoog",
         "transcodeVideo": "Video transkodeerimine",
@@ -3968,6 +5121,10 @@
           "transcode": "",
           "containerChanged": "",
           "position": "",
+          "progress": "Allalaadimise edenemine",
+          "endsAt": "",
+          "episode": "",
+          "album": "",
           "unknown": ""
         },
         "metadata": {
@@ -4440,38 +5597,29 @@
           "columnTitle": "Juhtelemendid"
         },
         "added": {
-          "columnTitle": "Lisatud",
-          "detailsTitle": "Lisamise kuupäev"
+          "columnTitle": "Lisatud"
         },
         "category": {
-          "columnTitle": "Lisad",
-          "detailsTitle": "Kategooriad (või lisateave)"
+          "columnTitle": "Lisad"
         },
         "downSpeed": {
-          "columnTitle": "Alla",
-          "detailsTitle": "Allalaadimiskiirus"
+          "columnTitle": "Alla"
         },
         "index": {
           "columnTitle": "#",
           "detailsTitle": "Praegune indeks kliendi sees"
         },
         "id": {
-          "columnTitle": "Üksuse ID",
-          "detailsTitle": "Üksuse ID"
+          "columnTitle": "Üksuse ID"
         },
-        "integration": {
-          "columnTitle": "Integratsioon"
-        },
-        "name": {
-          "columnTitle": "Töö nimetus"
-        },
+        "integration": {},
+        "name": {},
         "progress": {
           "columnTitle": "Edenemine",
           "detailsTitle": "Allalaadimise edenemine"
         },
         "ratio": {
-          "columnTitle": "Suhe",
-          "detailsTitle": "Torrenti suhe (vastuvõetud/saadetud)"
+          "columnTitle": "Suhe"
         },
         "received": {
           "columnTitle": "Kokku alla",
@@ -4481,26 +5629,16 @@
           "columnTitle": "Kokku üles",
           "detailsTitle": "Kokku üles laetud"
         },
-        "size": {
-          "columnTitle": "Faili suurus",
-          "detailsTitle": "Valiku/failide kogusuurus"
-        },
-        "state": {
-          "columnTitle": "Olek",
-          "detailsTitle": "Töö olek"
-        },
+        "size": {},
+        "state": {},
         "time": {
-          "columnTitle": "Lõpuaeg",
-          "detailsTitle": "Aeg lõpetamisest/kuni lõpetamiseni",
-          "eta": "Eeldatav aeg"
+          "columnTitle": "Lõpuaeg"
         },
         "type": {
-          "columnTitle": "Tüüp",
           "detailsTitle": "Allalaadimishalduri tüüp"
         },
         "upSpeed": {
-          "columnTitle": "Üles",
-          "detailsTitle": "Üleslaadimiskiirus"
+          "columnTitle": "Üles"
         }
       },
       "states": {
@@ -4540,7 +5678,18 @@
       "contextMenu": {
         "copyName": "Kopeeri nimi",
         "copyId": "Kopeeri ID",
+        "setCategory": "",
+        "setLabels": "",
         "clearFilters": "Tühjenda filtrid"
+      },
+      "setCategory": {
+        "none": "",
+        "loadFailed": "",
+        "labels": "",
+        "labelsDescription": "",
+        "labelsLoadFailed": "",
+        "delugePluginRequired": "",
+        "transmissionUnsupported": ""
       },
       "footer": {
         "filter": "Filtreeri allalaadimisi"
@@ -4689,9 +5838,7 @@
           }
         },
         "queue": {
-          "table": {
-            "size": "Suurus"
-          }
+          "table": {}
         },
         "common": {
           "empty": "Tühi",
@@ -4756,8 +5903,20 @@
         "hideDescription": {
           "label": "Peida kirjeldus"
         },
+        "hideFeedTitle": {
+          "label": ""
+        },
+        "hideBackgroundImage": {
+          "label": ""
+        },
         "showPosterImage": {
           "label": "Näita postripilti"
+        },
+        "thumbnailWidth": {
+          "label": ""
+        },
+        "thumbnailHeight": {
+          "label": ""
         }
       },
       "error": {
@@ -4794,10 +5953,6 @@
           "description": ""
         },
         "sections": {
-          "label": "",
-          "description": ""
-        },
-        "collapsedSections": {
           "label": "",
           "description": ""
         },
@@ -4857,11 +6012,10 @@
           },
           "identifier": {
             "label": "Identifikaator",
+            "containerPlaceholder": "",
             "placeholder": "Nimi või omanik/nimi"
           },
-          "name": {
-            "label": "Nimi"
-          },
+          "name": {},
           "excludePrereleases": {
             "label": "",
             "description": ""
@@ -5005,7 +6159,11 @@
       "runningVersions": "",
       "upToDate": "",
       "updateAvailable": "",
-      "unknownStatus": ""
+      "unknownStatus": "",
+      "error": {
+        "collapsedSaveTitle": "",
+        "collapsedSaveMessage": ""
+      }
     },
     "networkControllerSummary": {
       "advanced": {
@@ -5121,6 +6279,9 @@
         "hideLogos": {
           "label": "Peida logod"
         },
+        "playSound": {
+          "label": ""
+        },
         "messageFormat": {
           "label": "Sõnumi vorming",
           "option": {
@@ -5131,10 +6292,24 @@
           }
         }
       },
+      "enableAndTestSound": "",
       "openService": "Ava teavitusteenus",
       "deleteNotification": "Kustuta teavitus Gotifyst",
+      "dismissNotification": "",
+      "deleteAllButton": "",
+      "deleteFirstButton": "",
+      "deleteAllConfirmationMessage": "",
+      "deleteAllBusyMessage": "",
+      "deleteAllFailed": "",
+      "deleteAllUnconfirmedMessage": "",
+      "deleteAllFailedMessage": "",
+      "deleteAndRefreshFailedMessage": "",
+      "refreshNotificationsFailed": "",
+      "refreshNotificationsFailedMessage": "",
       "deleteFailed": "Teavituse kustutamine nurjus",
-      "deleteFailedMessage": "Teavitust ei saanud kustutada. Proovi uuesti."
+      "deleteFailedMessage": "Teavitust ei saanud kustutada. Proovi uuesti.",
+      "refreshFailed": "",
+      "refreshFailedMessage": ""
     },
     "speedtestTracker": {
       "name": "Speedtest Tracker",
@@ -5162,7 +6337,6 @@
       "download": "Allalaadimine",
       "upload": "Üleslaadimine",
       "ping": "Ping",
-      "status": "Olek",
       "avgDownload": "Keskmine allalaadimine",
       "avgUpload": "Keskmine üleslaadimine",
       "avgPing": "Keskmine ping",
@@ -5171,6 +6345,40 @@
       "ok": "OK",
       "fail": "Ebaõnnestus",
       "noSectionsEnabled": "Luba vidina suvandites vähemalt üks jaotis.",
+      "state": {
+        "running": "",
+        "failed": "",
+        "healthy": "",
+        "unhealthy": "",
+        "unknown": ""
+      },
+      "status": {
+        "completed": "Lõpetatud",
+        "failed": "",
+        "skipped": "",
+        "running": ""
+      },
+      "range": {
+        "day": "",
+        "week": ""
+      },
+      "summary": {
+        "min": "",
+        "average": "",
+        "max": ""
+      },
+      "jitter": "",
+      "packetLoss": "",
+      "history": "",
+      "lastHours": "",
+      "lastTests": "",
+      "lastTest": "",
+      "testsInRange": "",
+      "noTestsInRange": "",
+      "server": "",
+      "isp": "",
+      "viewResult": "",
+      "time": "",
       "error": {
         "internalServerError": "Speedtesti andmete toomine ebaõnnestus"
       }
@@ -5392,6 +6600,23 @@
       "name": "Süsteemi ressursid",
       "description": "Süsteemi CPU, mälu, ketta ja muu riistvara kasutus",
       "option": {
+        "diskDisplayMode": {
+          "label": "",
+          "option": {
+            "percentage": "",
+            "free": "",
+            "absolute": "",
+            "combined": ""
+          }
+        },
+        "resourceLayout": {
+          "label": "",
+          "description": ""
+        },
+        "subresourceLayout": {
+          "label": "",
+          "description": ""
+        },
         "hasShadow": {
           "label": "Luba diagrammi varjustus"
         },
@@ -5399,6 +6624,7 @@
           "label": "Nähtavad diagrammid",
           "description": "Vali diagrammid, mida soovid näha.",
           "option": {
+            "cpuCores": "",
             "memory": "Mälu",
             "network": "Võrk"
           }
@@ -5416,8 +6642,6 @@
       "card": {
         "memory": "MÄLU",
         "network": "VÕRK",
-        "up": "ÜLES",
-        "down": "ALLA",
         "memoryTooltip": "{used} / {available} ({percent}%)"
       }
     },
@@ -5470,7 +6694,6 @@
         "actionsDisabledEditMode": "Toimingud on tahvli redigeerimisrežiimis keelatud.",
         "widgetItemUnavailable": "See vidinaelement pole saadaval.",
         "toggle": "Lülita sisse/välja",
-        "copied": "Kopeeritud",
         "confirmDelete": "Kinnita see pöördumatu toiming."
       },
       "option": {
@@ -5510,7 +6733,21 @@
     "beszelSystemTable": {
       "name": "Beszeli süsteemid (tabel)",
       "description": "Kõigi Beszeli jälgitavate süsteemide tabelivaade sorteeritavate veergude ja olekunäidikutega",
+      "columnSettings": {
+        "open": "",
+        "position": "",
+        "width": "",
+        "moveEarlier": "",
+        "moveLater": "",
+        "narrower": "",
+        "wider": "",
+        "moved": "",
+        "resized": ""
+      },
       "option": {
+        "fahrenheit": {
+          "label": ""
+        },
         "sortBy": {
           "label": "Sorteerimisalus"
         },
@@ -5525,7 +6762,12 @@
     },
     "beszelSystemGrid": {
       "name": "Beszeli süsteemid (ruudustik)",
-      "description": "Kaardiruudustiku vaade kõigist Beszeli jälgitavatest süsteemidest reaalajas mõõdikutega"
+      "description": "Kaardiruudustiku vaade kõigist Beszeli jälgitavatest süsteemidest reaalajas mõõdikutega",
+      "option": {
+        "fahrenheit": {
+          "label": ""
+        }
+      }
     },
     "beszelAlerts": {
       "name": "Beszeli hoiatused",
@@ -5696,6 +6938,12 @@
       "error": {
         "internalServerError": "Beszeliga ei õnnestunud ühendust luua. Kontrolli oma integratsiooni seadeid."
       },
+      "status": {
+        "up": "Kokku üles",
+        "down": "Allalaadimiskiirus",
+        "paused": "",
+        "pending": ""
+      },
       "empty": {
         "noSystems": "Süsteeme ei leitud"
       },
@@ -5739,7 +6987,6 @@
       },
       "metric": {
         "system": "Süsteem",
-        "source": "Integratsioon",
         "hostname": "Hostinimi",
         "cpuModel": "Protsessori mudel",
         "cores": "Tuuma",
@@ -5893,6 +7140,61 @@
       "resetView": "Lähtesta vaade",
       "allHidden": "Kõik mõõdikud on selles vaates peidetud. Nende taastamiseks vali „Kohanda seda vaadet“."
     },
+    "metricGraph": {
+      "name": "",
+      "description": "",
+      "empty": "",
+      "editorHelp": "",
+      "source": "",
+      "type": {
+        "label": "",
+        "stats": "",
+        "smartHome": ""
+      },
+      "metric": "",
+      "noMetrics": "",
+      "add": "",
+      "label": "",
+      "color": "",
+      "moveUp": "",
+      "moveDown": "",
+      "remove": "",
+      "unavailable": "",
+      "median": "",
+      "fetchFailed": "",
+      "collecting": "",
+      "option": {
+        "entries": {
+          "label": ""
+        },
+        "layout": {
+          "label": "",
+          "option": {
+            "cards": "",
+            "combined": ""
+          }
+        },
+        "cardLayout": {
+          "label": "",
+          "description": ""
+        },
+        "timeRange": {
+          "label": "",
+          "option": {
+            "15m": "",
+            "1h": "",
+            "6h": "",
+            "24h": ""
+          }
+        },
+        "hasShadow": {
+          "label": ""
+        },
+        "labelDisplayMode": {
+          "label": ""
+        }
+      }
+    },
     "wazuh": {
       "name": "",
       "description": "",
@@ -6006,6 +7308,8 @@
       "agents": {
         "title": "",
         "total": "",
+        "layoutSaveTitle": "",
+        "layoutSaveMessage": "",
         "status": {
           "active": "",
           "disconnected": "",
@@ -6321,6 +7625,26 @@
         }
       }
     },
+    "tabs": {
+      "label": "",
+      "indicator": "",
+      "home": "Avaleht",
+      "untitled": "",
+      "add": "",
+      "actions": "",
+      "rename": "",
+      "namePlaceholder": "",
+      "moveLeft": "",
+      "moveRight": "",
+      "remove": {
+        "action": "",
+        "confirm": ""
+      },
+      "limitReached": "",
+      "hotkeyHint": "",
+      "destination": "",
+      "containerDestination": ""
+    },
     "landmark": {
       "canvas": "Juhtpaneeli lõuend",
       "leftRail": "Juhtpaneeli vasak külgriba",
@@ -6405,6 +7729,10 @@
       "opacity": {
         "label": "Läbipaistmatus"
       },
+      "containerOpacity": {
+        "label": "",
+        "inherit": ""
+      },
       "iconColor": {
         "label": "Ikooni värv"
       },
@@ -6429,13 +7757,7 @@
       "itemRadius": {
         "label": "Elementide ümarus",
         "description": "Muudab paneelil olevate kaartide ümarust",
-        "option": {
-          "xs": "Väga väike",
-          "sm": "Väike",
-          "md": "Keskmine",
-          "lg": "Suur",
-          "xl": "Väga suur"
-        }
+        "option": {}
       },
       "isPublic": {
         "label": "Avalik",
@@ -6457,6 +7779,9 @@
           "responsive": {
             "title": "Kohanduvad paigutused",
             "description": "Iga paigutus säilitab oma vidinate asukohad ja suurused. Mobiili- ja baaspaigutus on alati saadaval; kohandatud paigutusi saab lisada mis tahes täiendava murdepunkti jaoks.",
+            "breakpointConflict": "",
+            "unconfirmedSave": "",
+            "confirmBeforeRemoval": "",
             "action": {
               "add": "Lisa paigutus"
             }
@@ -6593,6 +7918,11 @@
           "description": "Serveri administraator pole veel kodupaneeli määranud.",
           "link": "Kuva avalikud paneelid",
           "notice": "Selle lehe eemaldamiseks palu administraatoril määrata serveriülene kodupaneel"
+        },
+        "noAccess": {
+          "title": "",
+          "description": "",
+          "notice": ""
         }
       }
     }
@@ -6664,10 +7994,12 @@
             "documentation": "Dokumentatsioon",
             "submitIssue": "Esita probleem",
             "discord": "Kogukonna Discord",
-            "sourceCode": "Lähtekood"
+            "sourceCode": "Lähtekood",
+            "changelog": ""
           }
         },
         "about": "Teave",
+        "updateAvailable": "",
         "assistant": "Assistent"
       }
     },
@@ -6679,9 +8011,23 @@
           "authentication": "Autentimine",
           "authorization": "Autoriseerimine"
         },
-        "heroBanner": {
-          "title": "Tere taas sinu",
-          "subtitle": "{app} paneel"
+        "hero": {
+          "greeting": "",
+          "greetingWithoutName": "",
+          "description": ""
+        },
+        "lobster": {
+          "label": "",
+          "prompt": "",
+          "pokeCount": "",
+          "reaction": {
+            "hey": "",
+            "ow": "",
+            "snip": "",
+            "careful": "",
+            "stillHere": "",
+            "okay": ""
+          }
         }
       },
       "board": {
@@ -6726,7 +8072,9 @@
         },
         "noResults": {
           "title": "Paneele pole veel",
-          "description": "Looge paneel, et paigutada rakendused ja vidinad ühte kohta."
+          "description": "Looge paneel, et paigutada rakendused ja vidinad ühte kohta.",
+          "noAccessTitle": "",
+          "noAccessDescription": ""
         }
       },
       "media": {
@@ -6768,9 +8116,13 @@
                 "allAdded": "Kõik sisseehitatud juhtelemendid on juba teie päises.",
                 "add": "Lisa {item}",
                 "boardShortcut": "Paneeli otsetee",
+                "widget": "",
                 "chooseBoard": "Vali paneel"
               },
               "configuration": {
+                "widgetKind": "",
+                "widgetOptions": "",
+                "boardOnly": "",
                 "description": "See juhtelement jääb sama suureks nagu aktiivses päises.",
                 "searchDisplay": {
                   "input": "Otsinguriba",
@@ -6779,6 +8131,11 @@
                 "logoDisplay": {
                   "logo": "Ainult logo",
                   "logoAndText": "Logo + tekst"
+                },
+                "tabsDisplay": {
+                  "wide": "",
+                  "compact": "",
+                  "indicator": ""
                 }
               },
               "items": {
@@ -6786,6 +8143,7 @@
                 "search": "Otsing",
                 "home": "Kodupaneel",
                 "boardSwitcher": "Paneelid",
+                "boardTabs": "",
                 "assistant": "Assistent",
                 "docker": "Docker",
                 "boardEdit": "Muuda paneeli",
@@ -6793,7 +8151,9 @@
                 "settings": "Sinu seaded",
                 "themeToggle": "Vaheta teemat",
                 "user": "Konto",
-                "boardUnavailable": "Paneel pole saadaval"
+                "boardUnavailable": "Paneel pole saadaval",
+                "notifications": "",
+                "widget": ""
               }
             },
             "item": {
@@ -6808,6 +8168,17 @@
               "search": "Otsing",
               "firstDayOfWeek": "Nädala esimene päev",
               "accessibility": "Hõlbustus",
+              "signInInformation": {
+                "title": "",
+                "provider": "",
+                "subject": "",
+                "email": "",
+                "homarrGroups": "",
+                "empty": "",
+                "noGroups": "Pole",
+                "copy": "",
+                "copied": ""
+              },
               "oauthConnections": {
                 "title": "",
                 "description": "",
@@ -7017,6 +8388,10 @@
             "title": "Välimus",
             "defaultColorScheme": {
               "label": "Vaikimisi värviskeem"
+            },
+            "whatsNew": {
+              "label": "",
+              "description": ""
             }
           },
           "branding": {
@@ -7067,13 +8442,7 @@
             },
             "defaultRadius": {
               "label": "Nurga stiil",
-              "options": {
-                "xs": "Tihe",
-                "sm": "Tagasihoidlik",
-                "md": "Tasakaalus",
-                "lg": "Ümar",
-                "xl": "Pehme"
-              }
+              "options": {}
             },
             "customCss": {
               "label": "Globaalne kohandatud CSS",
@@ -7095,7 +8464,6 @@
               "greetingDefault": "Vaiketervitus",
               "boardColorLocked": "Paneeli värv lukustatud",
               "boardColorFlexible": "Paneelivärvid lubatud",
-              "appName": "Töö nimetus",
               "logo": "Logotüüp",
               "greeting": "Tervitus",
               "on": "Sees",
@@ -7230,6 +8598,7 @@
             "model": {
               "title": "Mudel",
               "description": "Valige leitud mudel või sisestage lõpp-punkti täpne mudeli ID.",
+              "save": "",
               "placeholder": "Mudeli ID",
               "refresh": "Värskenda mudeleid",
               "chooseModel": "Valige uute vestluste jaoks kasutatav mudel.",
@@ -7322,9 +8691,7 @@
             "lastExecution": {
               "label": "Viimane käivitamine"
             },
-            "actions": {
-              "label": "Toimingud"
-            }
+            "actions": {}
           },
           "table": {
             "search": "Otsi {count} ülesannet..."
@@ -7376,6 +8743,12 @@
             "apiKey": {
               "label": "Autentimine",
               "title": "API-võtmed",
+              "access": {
+                "label": "",
+                "readOnly": "",
+                "readWrite": "",
+                "description": ""
+              },
               "button": {
                 "createApiToken": "Loo API-luba",
                 "confirmDeletion": ""
@@ -7388,9 +8761,7 @@
               },
               "table": {
                 "header": {
-                  "createdBy": "Looja",
-                  "source": "Integratsioon",
-                  "actions": "Toimingud"
+                  "createdBy": "Looja"
                 }
               },
               "provenance": {
@@ -7603,7 +8974,8 @@
               "openSpotlightApps": "Ava rakenduste otsing",
               "openSpotlightAssistant": "Ava assistendi režiim",
               "openSpotlightPreferences": "Ava eelistuste režiim",
-              "openAssistant": "Ava assistent"
+              "openAssistant": "Ava assistent",
+              "switchBoardTab": ""
             },
             "note": "Nõuanne: Mod tähistab macOS-is nii Ctrl-klahvi kui ka ⌘-klahvi"
           }
@@ -7682,8 +9054,17 @@
       "totalMemory": "Mälu kokku: {memory}"
     },
     "field": {
+      "health": {
+        "label": "",
+        "option": {
+          "none": "",
+          "starting": "",
+          "healthy": "",
+          "unhealthy": "",
+          "unknown": ""
+        }
+      },
       "state": {
-        "label": "Olek",
         "option": {
           "created": "Loodud",
           "running": "Töötab",
@@ -7710,7 +9091,6 @@
       }
     },
     "action": {
-      "title": "Toimingud",
       "logs": {
         "label": "Vaata logisid",
         "page": {
@@ -7948,27 +9328,13 @@
       "internalServerError": "Kubernetese andmete laadimine ebaõnnestus"
     },
     "field": {
-      "name": {
-        "label": "Töö nimetus"
-      },
-      "namespace": {
-        "label": "Nimeruum"
-      },
-      "creationTimestamp": {
-        "label": "Loodud"
-      },
-      "state": {
-        "label": "Töö olek"
-      },
-      "status": {
-        "label": "Olek"
-      },
-      "type": {
-        "label": "Allalaadimishalduri tüüp"
-      },
-      "architecture": {
-        "label": "Arhitektuur"
-      }
+      "name": {},
+      "namespace": {},
+      "creationTimestamp": {},
+      "state": {},
+      "status": {},
+      "type": {},
+      "architecture": {}
     }
   },
   "permission": {
@@ -7995,10 +9361,7 @@
         "label": "Õigus"
       }
     },
-    "action": {
-      "saveUser": "Salvesta kasutajaõigus",
-      "saveGroup": "Salvesta rühmaõigus"
-    }
+    "action": {}
   },
   "navigationStructure": {
     "manage": {
@@ -8109,8 +9472,7 @@
       "resultsAriaLabel": "Režiimi „{mode}“ tulemused",
       "footer": {
         "navigate": "Navigeeri",
-        "open": "Ava",
-        "close": "Sulge"
+        "open": "Ava"
       }
     },
     "error": {
@@ -8540,9 +9902,7 @@
         "urlTemplate": {
           "label": "URL-i otsingumall"
         },
-        "description": {
-          "label": "Kirjeldus"
-        }
+        "description": {}
       },
       "page": {
         "list": {
@@ -8611,8 +9971,7 @@
             "table": {
               "header": {
                 "season": "Hooaeg",
-                "episodes": "Osad",
-                "status": "Olek"
+                "episodes": "Osad"
               },
               "status": {
                 "requested": "Taotletud"
@@ -8797,6 +10156,12 @@
       }
     }
   },
+  "whatsNew": {
+    "title": "",
+    "empty": "",
+    "allReleases": "",
+    "dismiss": ""
+  },
   "metadata": {
     "description": "Isehostitav juhtpaneel *arr-i virna ja kogu teie kodulabori jaoks. Integreerub enam kui 50 teenusega, reaalajas vidinad, konfiguratsioonifaile pole.",
     "dashboardTitle": "{appName} juhtpaneel"
@@ -8882,6 +10247,7 @@
       "imageInput": "Toetab pildisisendit",
       "thinking": "Mõtlemisrežiim",
       "reasoning": {
+        "default": "",
         "auto": "Automaatne",
         "none": "Väljas",
         "minimal": "Minimaalne",
@@ -9121,7 +10487,6 @@
       "cssDescription": "Muutke kogu laaditabelit. Olemasolevad reeglid säilitatakse, kui neid siin ei eemaldata.",
       "cssCharacters": "{count} / 16384 märki",
       "copyCss": "Kopeeri CSS",
-      "copied": "Kopeeritud",
       "restoreCss": "Taasta praegune CSS",
       "remoteCssTitle": "See CSS laadib kaugressursi",
       "remoteCssDescription": "Imporditud laaditabelid ja kaug-URL-id võtavad armatuurlaua laadimisel ühendust teise serveriga. Vaadake need enne jätkamist üle."

@@ -1,4 +1,5 @@
 import type * as stats from "./stats";
+import type * as metricGraph from "./metric-graph";
 import type { IntegrationKind, WidgetKind } from "@homarr/definitions";
 
 import type * as airQuality from "./air-quality";
@@ -49,6 +50,7 @@ import type * as releases from "./releases";
 import type * as rssFeed from "./rssFeed";
 import type * as smartHomeEntityState from "./smart-home/entity-state";
 import type * as smartHomeExecuteAutomation from "./smart-home/execute-automation";
+import type * as smartHomeControls from "./smart-home/controls";
 import type * as speedtestTracker from "./speedtest-tracker";
 import type * as stockPrice from "./stocks";
 import type * as systemDisks from "./system-disks";
@@ -88,6 +90,7 @@ export const widgetModuleLoaders = {
   dnsHoleControls: () => import("./dns-hole/controls"),
   "smartHome-entityState": () => import("./smart-home/entity-state"),
   "smartHome-executeAutomation": () => import("./smart-home/execute-automation"),
+  "smartHome-controls": () => import("./smart-home/controls"),
   stockPrice: () => import("./stocks"),
   mediaServer: () => import("./media-server"),
   calendar: () => import("./calendar"),
@@ -116,6 +119,7 @@ export const widgetModuleLoaders = {
   "immich-serverStats": () => import("./immich/server-stats"),
   "immich-albumCarousel": () => import("./immich/album-carousel"),
   stats: () => import("./stats"),
+  metricGraph: () => import("./metric-graph"),
   paperlessNgx: () => import("./paperless-ngx"),
   "thingport-libraryStats": () => import("./thingport/library-stats"),
   "thingport-models": () => import("./thingport/models"),
@@ -160,6 +164,7 @@ export type WidgetImports = {
   dnsHoleControls: typeof dnsHoleControls;
   "smartHome-entityState": typeof smartHomeEntityState;
   "smartHome-executeAutomation": typeof smartHomeExecuteAutomation;
+  "smartHome-controls": typeof smartHomeControls;
   stockPrice: typeof stockPrice;
   mediaServer: typeof mediaServer;
   calendar: typeof calendar;
@@ -188,6 +193,7 @@ export type WidgetImports = {
   "immich-serverStats": typeof immichServerStats;
   "immich-albumCarousel": typeof immichAlbumCarousel;
   stats: typeof stats;
+  metricGraph: typeof metricGraph;
   paperlessNgx: typeof paperlessNgx;
   "thingport-libraryStats": typeof thingportLibraryStats;
   "thingport-models": typeof thingportModels;
@@ -239,6 +245,7 @@ export const widgetComponentLoaders = {
   dnsHoleControls: () => import("./dns-hole/controls/component"),
   "smartHome-entityState": () => import("./smart-home/entity-state/component"),
   "smartHome-executeAutomation": () => import("./smart-home/execute-automation/component"),
+  "smartHome-controls": () => import("./smart-home/controls/component"),
   stockPrice: () => import("./stocks/component"),
   mediaServer: () => import("./media-server/component"),
   calendar: () => import("./calendar/component"),
@@ -267,6 +274,7 @@ export const widgetComponentLoaders = {
   "immich-serverStats": () => import("./immich/server-stats/component"),
   "immich-albumCarousel": () => import("./immich/album-carousel/component"),
   stats: () => import("./stats/component"),
+  metricGraph: () => import("./metric-graph/component"),
   paperlessNgx: () => import("./paperless-ngx/component"),
   "thingport-libraryStats": () => import("./thingport/library-stats/component"),
   "thingport-models": () => import("./thingport/models/component"),

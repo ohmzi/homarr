@@ -4,6 +4,7 @@
 // Values are the Ohmz brand canvases (--ohmz-l-canvas / --ohmz-canvas). They are
 // literals rather than var() references because this rule has to resolve during
 // the browser's first paint, before ohmz-brand.scss custom properties apply.
+// Keep these colours equal to pwaPageBackground in theme/pwa-chrome.ts.
 html[data-mantine-color-scheme="auto"] {
   background-color: #faf9f7;
 }

@@ -28,7 +28,7 @@ import type {
   SupportedAuthProvider,
   WidgetKind,
 } from "@homarr/definitions";
-import { defaultByteUnitSystem } from "@homarr/common";
+import { createId, defaultByteUnitSystem } from "@homarr/common";
 import type { ByteUnitSystem } from "@homarr/common";
 import type { CustomWidgetSecretKind } from "@homarr/custom-widgets/core";
 import { defaultHeaderPreferencesSerialized } from "@homarr/validation/header-preferences";
@@ -38,6 +38,7 @@ export * from "@homarr/core/infrastructure/certificates/hostnames/db/sqlite";
 export const apiKeys = sqliteTable("apiKey", {
   id: text().notNull().primaryKey(),
   apiKey: text().notNull(),
+  readOnly: int({ mode: "boolean" }).notNull().default(false),
   oauthClientId: text(),
   oauthClientName: text(),
   oauthRedirectUri: text(),
@@ -199,6 +200,7 @@ export const integrations = sqliteTable(
     id: text().notNull().primaryKey(),
     name: text().notNull(),
     url: text().notNull(),
+    externalUrl: text(),
     kind: text().$type<IntegrationKind>().notNull(),
     appId: text().references(() => apps.id, { onDelete: "set null" }),
   },
@@ -282,13 +284,23 @@ export const boards = sqliteTable("board", {
     .notNull(),
   backgroundImageRepeat: text().$type<BackgroundImageRepeat>().default(backgroundImageRepeats.defaultValue).notNull(),
   backgroundImageSize: text().$type<BackgroundImageSize>().default(backgroundImageSizes.defaultValue).notNull(),
-  primaryColor: text().default("#fa5252").notNull(),
-  secondaryColor: text().default("#fd7e14").notNull(),
+  primaryColor: text(),
+  secondaryColor: text(),
   opacity: int().default(100).notNull(),
+  containerOpacity: int(),
   customCss: text(),
   iconColor: text(),
-  itemRadius: text().$type<MantineSize>().default("lg").notNull(),
+  itemRadius: text().$type<MantineSize>(),
   disableStatus: int({ mode: "boolean" }).default(false).notNull(),
+});
+
+export const boardSaveReceipts = sqliteTable("board_save_receipt", {
+  boardId: text()
+    .notNull()
+    .primaryKey()
+    .references(() => boards.id, { onDelete: "cascade" }),
+  requestHash: text().notNull(),
+  result: text().notNull(),
 });
 
 export const boardUserPermissions = sqliteTable(
@@ -421,6 +433,7 @@ export const sectionCollapseStates = sqliteTable(
 
 export const items = sqliteTable("item", {
   id: text().notNull().primaryKey(),
+  instanceId: text().$defaultFn(createId),
   boardId: text()
     .notNull()
     .references(() => boards.id, { onDelete: "cascade" }),
@@ -453,6 +466,7 @@ export const apps = sqliteTable("app", {
   iconUrl: text().notNull(),
   href: text(),
   pingUrl: text(),
+  dockerContainer: text(),
 });
 
 export const integrationItems = sqliteTable(
@@ -652,6 +666,7 @@ export const customWidgetDefinitions = sqliteTable("custom_widget_v2_definition"
   requests: text().notNull(),
   options: text().notNull(),
   template: text().notNull(),
+  workshop: text(),
   enabled: int({ mode: "boolean" }).notNull().default(true),
   createdAt: int({ mode: "timestamp" })
     .notNull()
@@ -889,6 +904,7 @@ export const integrationSecretRelations = relations(integrationSecrets, ({ one }
 }));
 
 export const boardRelations = relations(boards, ({ many, one }) => ({
+  saveReceipt: one(boardSaveReceipts, { fields: [boards.id], references: [boardSaveReceipts.boardId] }),
   sections: many(sections),
   items: many(items),
   creator: one(users, {

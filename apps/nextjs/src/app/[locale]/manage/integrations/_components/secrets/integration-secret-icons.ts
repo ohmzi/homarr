@@ -5,6 +5,7 @@ import {
   IconLink,
   IconMessage,
   IconPassword,
+  IconShieldLock,
   IconPasswordUser,
   IconPlug,
   IconServer,
@@ -22,6 +23,7 @@ export const integrationSecretIcons = {
   realm: IconServer,
   tokenId: IconGrid3x3,
   personalAccessToken: IconPasswordUser,
+  fenrusDashboardToken: IconKey,
   topic: IconMessage,
   url: IconLink,
   opnsenseApiKey: IconKey,
@@ -35,5 +37,5 @@ export const integrationSecretIcons = {
   wazuhIndexerUrl: IconLink,
   wazuhIndexerUsername: IconUser,
   wazuhIndexerPassword: IconPassword,
-  wazuhDashboardUrl: IconLink,
+  totpSecret: IconShieldLock,
 } satisfies Record<IntegrationSecretKind, TablerIcon>;

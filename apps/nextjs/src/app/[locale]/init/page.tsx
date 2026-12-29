@@ -18,30 +18,43 @@ import { env } from "~/env";
 import { getPackageVersion } from "~/versions/package-reader";
 import { AssistantConfiguration } from "../manage/assistant/_components/assistant-configuration";
 
-export default async function InitPage() {
-  const [state, session, requestHeaders, firstUser] = await Promise.all([
+interface InitPageProps {
+  searchParams: Promise<{ setupRecovery?: string | string[] }>;
+}
+
+const parseSetupRecovery = (value: string | string[] | undefined) => {
+  if (value === "alreadyComplete" || value === "unconfirmed") return value;
+  if (typeof value !== "string" || !/^[1-9]\d{0,3}$/.test(value)) return undefined;
+  return Number(value);
+};
+
+export default async function InitPage({ searchParams }: InitPageProps) {
+  const [state, session, requestHeaders, firstUser, query] = await Promise.all([
     db.query.onboarding.findFirst(),
     auth(),
     headers(),
     db.query.users.findFirst({ columns: { id: true } }),
+    searchParams,
   ]);
   const canConfigurePrivileged = session?.user.permissions.includes("admin") ?? false;
   const onboardingClaim = getOnboardingClaimTokenFromCookieHeader(requestHeaders.get("cookie"));
   const canReadSetupContext =
     canConfigurePrivileged || (!firstUser && (await isOnboardingClaimValidAsync(db, onboardingClaim)));
-  const [defaultGroup, availableBoards] = canReadSetupContext
-    ? await Promise.all([
-        db.query.groups.findFirst({
-          where: eq(groups.name, everyoneGroup),
-          columns: { homeBoardId: true },
-        }),
-        db.query.boards.findMany({ columns: { id: true, name: true, primaryColor: true, secondaryColor: true } }),
-      ])
-    : [undefined, []];
+  const currentStep = normalizeOnboardingStep(state?.step);
+  const needsBoardContext = currentStep === "setup" || currentStep === "finish";
+  const [defaultGroup, availableBoards] =
+    canReadSetupContext && needsBoardContext
+      ? await Promise.all([
+          db.query.groups.findFirst({
+            where: eq(groups.name, everyoneGroup),
+            columns: { homeBoardId: true },
+          }),
+          db.query.boards.findMany({ columns: { id: true, name: true } }),
+        ])
+      : [undefined, []];
   const homeBoardId = defaultGroup?.homeBoardId;
   const homeBoard = availableBoards.find((board) => board.id === homeBoardId);
   const initialBoard = homeBoard ?? (availableBoards.length === 1 ? availableBoards[0] : null);
-  const currentStep = normalizeOnboardingStep(state?.step);
   const databaseDriver = dbEnv.DRIVER === "better-sqlite3" ? "sqlite" : "postgresql";
   const { workshopApiUrl, workshopWebUrl } = canReadSetupContext
     ? resolveHomarrUrlConfig({
@@ -57,6 +70,7 @@ export default async function InitPage() {
       environment={{
         version: getPackageVersion(),
         currentStep,
+        setupRecovery: parseSetupRecovery(query.setupRecovery),
         databaseDriver,
         externalAuthEnabled: isProviderEnabled("ldap") || isProviderEnabled("oidc"),
         dockerConfigured: canReadSetupContext && dockerEnv.ENABLE_DOCKER,
@@ -70,8 +84,16 @@ export default async function InitPage() {
         initialBoard: initialBoard ?? null,
         availableBoards: availableBoards.map(({ id, name }) => ({ id, name })),
       }}
-      sqliteRestore={databaseDriver === "sqlite" ? <DatabaseRestoreFlow variant="standalone" /> : undefined}
-      assistantConfiguration={canConfigurePrivileged ? <AssistantConfiguration refreshAfterSave={false} /> : undefined}
+      sqliteRestore={
+        currentStep === "start" && databaseDriver === "sqlite" ? (
+          <DatabaseRestoreFlow variant="standalone" />
+        ) : undefined
+      }
+      assistantConfiguration={
+        currentStep === "setup" && canConfigurePrivileged ? (
+          <AssistantConfiguration refreshAfterSave={false} />
+        ) : undefined
+      }
     />
   );
 }
