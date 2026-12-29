@@ -9,12 +9,14 @@ import { buildCeilingUsageScale } from "./usage-scale";
 
 export const SystemResourceMemoryChart = ({
   memoryUsageOverTime,
+  positions,
   totalCapacityInBytes,
   hasShadow,
   labelDisplayMode,
   advanced = false,
 }: {
   memoryUsageOverTime: (number | null)[];
+  positions?: readonly number[];
   totalCapacityInBytes: number | null;
   hasShadow: boolean;
   labelDisplayMode: LabelDisplayModeOption;
@@ -49,6 +51,7 @@ export const SystemResourceMemoryChart = ({
   return (
     <CommonChart
       data={chartData}
+      positions={positions}
       showValueWithoutHistory
       connectNulls={false}
       series={[{ name: "usage", color: "red.6" }]}

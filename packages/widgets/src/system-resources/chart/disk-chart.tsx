@@ -17,6 +17,7 @@ export interface DiskSample {
 export const SystemResourceDiskChart = ({
   deviceName,
   samples,
+  positions,
   hasShadow,
   labelDisplayMode,
   displayMode = "percentage",
@@ -24,6 +25,7 @@ export const SystemResourceDiskChart = ({
 }: {
   deviceName: string;
   samples: (DiskSample | null)[];
+  positions?: readonly number[];
   hasShadow: boolean;
   labelDisplayMode: LabelDisplayModeOption;
   displayMode?: DiskDisplayModeOption;
@@ -61,6 +63,7 @@ export const SystemResourceDiskChart = ({
   return (
     <CommonChart
       data={chartData}
+      positions={positions}
       showValueWithoutHistory
       connectNulls={false}
       series={[{ name: "usage", color: "violet.5" }]}

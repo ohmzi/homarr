@@ -7,12 +7,14 @@ import { CommonChart } from "./common-chart";
 
 export const SystemResourceCPUChart = ({
   cpuUsageOverTime,
+  positions,
   hasShadow,
   labelDisplayMode,
   advanced = false,
   title = invariantTechnicalLabels.cpu,
 }: {
   cpuUsageOverTime: (number | null)[];
+  positions?: readonly number[];
   hasShadow: boolean;
   labelDisplayMode: LabelDisplayModeOption;
   advanced?: boolean;
@@ -24,6 +26,7 @@ export const SystemResourceCPUChart = ({
   return (
     <CommonChart
       data={chartData}
+      positions={positions}
       showValueWithoutHistory
       connectNulls={false}
       series={[{ name: "usage", color: "blue.5" }]}

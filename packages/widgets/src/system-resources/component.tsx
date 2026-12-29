@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Box, Center, Group, ScrollArea, SimpleGrid, Stack, Text } from "@mantine/core";
 
+import { clientApi } from "@homarr/api/client";
 import { invariantTechnicalLabels } from "@homarr/definitions";
 
 import { WidgetEmptyState } from "../common/empty-state";
@@ -14,7 +15,7 @@ import { isFirstReadingPending } from "../common/system-observations";
 import { SystemReadingsPending } from "../common/system-readings-pending";
 import { useSystemHealthQuery } from "../common/use-system-health-query";
 import { getWidgetRefreshInterval } from "../refresh-interval";
-import { getNetworkHistory, toChartItem, updateResourceHistories } from "./history";
+import { getNetworkHistory, getPositions, mergeServerHistory, toChartItem, updateResourceHistories } from "./history";
 import type { ChartItem, ResourceHistories } from "./history";
 import { ChartLayout } from "./chart-layout";
 import { SystemResourceCPUChart } from "./chart/cpu-chart";
@@ -24,8 +25,11 @@ import { SystemResourceMemoryChart } from "./chart/memory-chart";
 import { NetworkTrafficChart } from "./chart/network-traffic";
 import { SystemResourceUptimeCard } from "./chart/uptime-card";
 
-const COMPACT_HISTORY_SIZE = 15;
-const ADVANCED_HISTORY_SIZE = 60;
+const REFRESH_INTERVAL_SECONDS = 2;
+const COMPACT_WINDOW_MS = 5 * 60_000;
+const ADVANCED_WINDOW_MS = 10 * 60_000;
+// Enough for the longer window at the fastest refresh interval of one second.
+const HISTORY_SIZE = 600;
 const ALL_SYSTEM_CHARTS = ["cpu", "cpuCores", "memory", "gpu", "network", "disk"] as const;
 const UPTIME_ROW_HEIGHT = 30;
 
@@ -84,8 +88,13 @@ export default function SystemResources({
   height,
   displayMode,
 }: WidgetComponentProps<"systemResources">) {
-  const refreshInterval = getWidgetRefreshInterval(options, 10);
+  const refreshInterval = getWidgetRefreshInterval(options, REFRESH_INTERVAL_SECONDS);
   const healthQuery = useSystemHealthQuery(integrationIds, refreshInterval);
+  // Only fills the time this page has not seen, so it is read on opening and on returning, not polled.
+  const historyQuery = clientApi.widget.healthMonitoring.getSystemHealthHistory.useQuery(
+    { integrationIds },
+    { refetchInterval: false, refetchOnWindowFocus: "always", refetchOnMount: "always" },
+  );
   const observations = getUsableWidgetQueryData(healthQuery);
   const selectionKey = integrationIds.join("\u0000");
   const [previous, setHistories] = useState<ResourceHistories>({ selectionKey, sources: {} });
@@ -94,7 +103,7 @@ export default function SystemResources({
     selectionKey,
     observations,
     healthQuery.dataUpdatedAt,
-    ADVANCED_HISTORY_SIZE,
+    HISTORY_SIZE,
   );
   if (histories !== previous) setHistories(histories);
 
@@ -112,8 +121,14 @@ export default function SystemResources({
   const panelColumns = isAdvanced && width >= 960 && data.length > 1 ? 2 : 1;
   const panelWidth = width / panelColumns;
   const renderCharts = (entry: (typeof data)[number], availableWidth: number, availableHeight: number) => {
-    const fullHistory = histories.sources[entry.integrationId]?.items ?? [toChartItem(entry.healthInfo)];
-    const history = isAdvanced ? fullHistory : fullHistory.slice(-COMPACT_HISTORY_SIZE);
+    const fullHistory = histories.sources[entry.integrationId]?.items ?? [
+      toChartItem(entry.healthInfo, new Date(entry.updatedAt).getTime()),
+    ];
+    const history = mergeServerHistory(
+      historyQuery.data?.find(({ integrationId }) => integrationId === entry.integrationId)?.samples ?? [],
+      fullHistory,
+      isAdvanced ? ADVANCED_WINDOW_MS : COMPACT_WINDOW_MS,
+    );
 
     const uptimeInSeconds = entry.healthInfo.uptime;
     const showUptime = options.showUptime && uptimeInSeconds != null;
@@ -213,6 +228,7 @@ const SystemCharts = ({
   showTitle,
 }: SystemChartsProps) => {
   const networkItems = getNetworkHistory(items);
+  const positions = getPositions(items);
   const disks = items.at(-1)?.disks ?? [];
   const cpuCores = items.at(-1)?.cpuCores ?? [];
   const visibleCharts = getVisibleSystemCharts({
@@ -261,6 +277,7 @@ const SystemCharts = ({
             <Box h="100%">
               <SystemResourceCPUChart
                 cpuUsageOverTime={items.map((item) => item.cpu)}
+                positions={positions}
                 hasShadow={options.hasShadow}
                 labelDisplayMode={labelDisplayMode}
                 advanced={isAdvanced}
@@ -276,6 +293,7 @@ const SystemCharts = ({
                     cpuUsageOverTime={items.map(
                       (item) => item.cpuCores.find((sample) => sample.id === core.id)?.utilization ?? null,
                     )}
+                    positions={positions}
                     hasShadow={options.hasShadow}
                     labelDisplayMode={labelDisplayMode}
                     advanced={isAdvanced}
@@ -289,6 +307,7 @@ const SystemCharts = ({
               <SystemResourceMemoryChart
                 memoryUsageOverTime={items.map((item) => item.memory)}
                 totalCapacityInBytes={memoryCapacityInBytes}
+                positions={positions}
                 hasShadow={options.hasShadow}
                 labelDisplayMode={labelDisplayMode}
                 advanced={isAdvanced}
@@ -299,6 +318,7 @@ const SystemCharts = ({
             <Box h="100%">
               <SystemResourceGPUChart
                 gpuUsageOverTime={items.map((item) => item.gpu)}
+                positions={positions}
                 hasShadow={options.hasShadow}
                 labelDisplayMode={labelDisplayMode}
                 advanced={isAdvanced}
@@ -315,6 +335,7 @@ const SystemCharts = ({
                     samples={items.map(
                       (item) => item.disks.find((sample) => sample.deviceName === disk.deviceName) ?? null,
                     )}
+                    positions={positions}
                     hasShadow={options.hasShadow}
                     labelDisplayMode={labelDisplayMode}
                     advanced={isAdvanced}
@@ -329,6 +350,7 @@ const SystemCharts = ({
                 <NetworkTrafficChart
                   usageOverTime={networkItems.map((network) => network?.down ?? null)}
                   isUp={false}
+                  positions={positions}
                   hasShadow={options.hasShadow}
                   labelDisplayMode={labelDisplayMode}
                   advanced={isAdvanced}
@@ -338,6 +360,7 @@ const SystemCharts = ({
                 <NetworkTrafficChart
                   usageOverTime={networkItems.map((network) => network?.up ?? null)}
                   isUp
+                  positions={positions}
                   hasShadow={options.hasShadow}
                   labelDisplayMode={labelDisplayMode}
                   advanced={isAdvanced}

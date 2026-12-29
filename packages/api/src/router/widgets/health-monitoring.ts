@@ -6,6 +6,7 @@ import { healthMonitoringClusterIntegrationKinds, healthMonitoringSystemIntegrat
 import {
   clusterInfoRequestHandler,
   getHealthSampleOrder,
+  getSystemHistory,
   RequestHandlerOverloadedError,
   SampleRefreshError,
   systemHealthCacheTtlMs,
@@ -143,6 +144,14 @@ export const healthMonitoringRouter = createTRPCRouter({
       }
       return results;
     }),
+  getSystemHealthHistory: publicProcedure
+    .concat(createManyIntegrationMiddleware("query", ...healthMonitoringSystemIntegrationKinds))
+    .query(({ ctx }) =>
+      ctx.integrations.map((integration) => ({
+        integrationId: integration.id,
+        samples: getSystemHistory(integration),
+      })),
+    ),
   listStorageVolumes: publicProcedure
     .meta({
       mcp: {

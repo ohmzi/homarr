@@ -7,11 +7,13 @@ import { CommonChart } from "./common-chart";
 
 export const SystemResourceGPUChart = ({
   gpuUsageOverTime,
+  positions,
   hasShadow,
   labelDisplayMode,
   advanced = false,
 }: {
   gpuUsageOverTime: (number | null)[];
+  positions?: readonly number[];
   hasShadow: boolean;
   labelDisplayMode: LabelDisplayModeOption;
   advanced?: boolean;
@@ -22,6 +24,7 @@ export const SystemResourceGPUChart = ({
   return (
     <CommonChart
       data={chartData}
+      positions={positions}
       showValueWithoutHistory
       connectNulls={false}
       series={[{ name: "usage", color: "grape.5" }]}

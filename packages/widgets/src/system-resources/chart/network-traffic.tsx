@@ -9,12 +9,14 @@ import { buildCeilingUsageScale, networkCeilings } from "./usage-scale";
 
 export const NetworkTrafficChart = ({
   usageOverTime,
+  positions,
   isUp,
   hasShadow,
   labelDisplayMode,
   advanced = false,
 }: {
   usageOverTime: (number | null)[];
+  positions?: readonly number[];
   isUp: boolean;
   hasShadow: boolean;
   labelDisplayMode: LabelDisplayModeOption;
@@ -33,6 +35,7 @@ export const NetworkTrafficChart = ({
   return (
     <CommonChart
       data={chartData}
+      positions={positions}
       showValueWithoutHistory
       connectNulls={false}
       series={[{ name: "usage", color: "yellow.5" }]}
